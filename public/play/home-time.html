@@ -1,0 +1,3731 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Wilson Stuart — Home Time</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ws-blue: #1a4799;
+      --ws-red: #ee2a35;
+      --custard: #f4d35e;
+      --ink: #12244f;
+      --cream: #ffffff;
+      --panel: rgba(18, 36, 79, 0.86);
+      --afj: #0b5f63;
+      --tarmac: #3d4450;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      background: #0d1f4a;
+      color: var(--cream);
+      font-family: "Nunito", sans-serif;
+      touch-action: none;
+      -ms-touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body { min-height: 100%; height: 100%; }
+
+    html { height: 100%; }
+
+    canvas#stage {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    canvas#stage.grabbing { cursor: grabbing; }
+
+    .hud {
+      position: fixed;
+      left: 0;
+      right: 0;
+      top: 0;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .top {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: start;
+      gap: 0.6rem;
+      padding: 0.7rem 0.7rem 0;
+    }
+
+    .side {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .side.right { justify-content: flex-end; }
+
+    .who {
+      font-family: "Bungee", sans-serif;
+      font-size: clamp(0.85rem, 2.2vw, 1.3rem);
+      line-height: 1;
+      padding: 0.4rem 0.65rem;
+      border: 3px solid #fff;
+      border-radius: 12px;
+      background: var(--ws-red);
+      color: #fff;
+      transition: background 0.25s ease, transform 0.25s ease;
+    }
+
+    .who.turn-left { background: var(--ws-red); }
+    .who.turn-right { background: var(--ws-blue); }
+    .who.turn-pulse { transform: scale(1.06); }
+
+    .meter.left-score b { color: #ff8a8a; }
+    .meter.right-score b { color: #9db8ff; }
+    .coop-scores { display: none; gap: 0.45rem; }
+    body.coop .coop-scores { display: flex; }
+    body.coop #scoreMeterSolo { display: none; }
+
+    .meter {
+      min-width: 5.2rem;
+      padding: 0.32rem 0.55rem 0.36rem;
+      background: var(--panel);
+      border: 3px solid #fff;
+      border-radius: 12px;
+      box-shadow: 3px 3px 0 rgba(0,0,0,0.25);
+    }
+
+    .meter span {
+      display: block;
+      font-size: 0.62rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      opacity: 0.75;
+    }
+
+    .meter b {
+      font-family: "Bungee", sans-serif;
+      font-size: clamp(1.05rem, 2.8vw, 1.6rem);
+      line-height: 1;
+      color: #fff;
+    }
+
+    .meter.ok b { color: #8fd46a; }
+    .meter.combo b { color: #ff8a3c; }
+    .meter.hot b { color: var(--custard); }
+
+    .phones {
+      display: flex;
+      gap: 0.25rem;
+      margin-top: 0.2rem;
+    }
+
+    .phone-pip {
+      width: 0.95rem;
+      height: 1.15rem;
+      border-radius: 4px 4px 6px 6px;
+      border: 2px solid #fff;
+      background: #8fd46a;
+    }
+
+    .phone-pip.used {
+      background: var(--ws-red);
+      transform: rotate(12deg);
+    }
+
+    .brand-clock {
+      display: grid;
+      justify-items: center;
+      gap: 0.35rem;
+    }
+
+    .hud-logo {
+      height: clamp(36px, 6vh, 52px);
+      width: auto;
+      background: #fff;
+      padding: 0.2rem 0.4rem;
+      border-radius: 8px;
+      box-shadow: 3px 3px 0 rgba(0,0,0,0.25);
+    }
+
+    .clock {
+      min-width: 6.2rem;
+      text-align: center;
+      padding: 0.35rem 0.7rem;
+      background: var(--panel);
+      border: 3px solid #fff;
+      border-radius: 14px;
+    }
+
+    .clock span {
+      display: block;
+      font-size: 0.62rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      opacity: 0.75;
+    }
+
+    .clock b {
+      font-family: "Bungee", sans-serif;
+      font-size: clamp(1.5rem, 4vw, 2.2rem);
+      line-height: 1;
+      color: var(--custard);
+    }
+
+    .hint {
+      position: fixed;
+      left: 50%;
+      bottom: 0.7rem;
+      transform: translateX(-50%);
+      z-index: 2;
+      pointer-events: none;
+      width: min(42rem, calc(100% - 1.2rem));
+      text-align: center;
+      padding: 0.45rem 0.8rem;
+      background: var(--panel);
+      border: 3px solid #fff;
+      border-radius: 16px;
+      font-weight: 800;
+      font-size: clamp(0.85rem, 2.2vw, 1.1rem);
+      box-shadow: 4px 4px 0 rgba(0,0,0,0.25);
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      display: grid;
+      place-items: center;
+      padding: 1rem;
+      overflow: auto;
+      background:
+        radial-gradient(ellipse at 50% 18%, rgba(26, 71, 153, 0.35), transparent 50%),
+        rgba(10, 22, 56, 0.78);
+      backdrop-filter: blur(4px);
+    }
+
+    .overlay.hidden { display: none; }
+
+    .card {
+      width: min(820px, 100%);
+      text-align: center;
+      padding: 1.4rem 1.2rem 1.3rem;
+      background: #fff;
+      color: var(--ink);
+      border: 6px solid var(--ws-blue);
+      border-radius: 28px;
+      box-shadow: 10px 12px 0 rgba(18, 36, 79, 0.28);
+      margin: auto;
+    }
+
+    .brand-logo {
+      display: block;
+      width: min(380px, 78%);
+      height: auto;
+      margin: 0 auto 0.7rem;
+    }
+
+    .academy {
+      display: inline-block;
+      margin: 0.1rem 0 0.75rem;
+      padding: 0.28rem 0.9rem;
+      background: var(--ws-red);
+      color: #fff;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      font-size: clamp(0.85rem, 2vw, 1.05rem);
+    }
+
+    .card h1 {
+      font-family: "Bungee", sans-serif;
+      font-size: clamp(1.8rem, 7vw, 3.6rem);
+      line-height: 0.9;
+      color: var(--ws-red);
+      text-shadow: 3px 3px 0 #d6e2ff;
+    }
+
+    .card h2 {
+      font-family: "Bungee", sans-serif;
+      font-size: clamp(1.4rem, 5vw, 2.4rem);
+      color: var(--ws-blue);
+    }
+
+    .card p {
+      margin: 0.75rem auto 1rem;
+      max-width: 38rem;
+      font-size: clamp(0.95rem, 2.3vw, 1.15rem);
+      font-weight: 800;
+      line-height: 1.35;
+    }
+
+    .high-board {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr 1fr;
+      gap: 0.45rem;
+      margin: 0 0 1rem;
+      padding: 0.55rem 0.5rem 0.6rem;
+      background: #eef3ff;
+      border: 3px solid var(--ws-blue);
+      border-radius: 16px;
+    }
+
+    .high-board span {
+      display: block;
+      font-size: 0.68rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-weight: 800;
+      color: var(--ws-blue);
+    }
+
+    .high-board b {
+      display: block;
+      font-family: "Bungee", sans-serif;
+      font-size: clamp(1.15rem, 3.2vw, 1.7rem);
+      line-height: 1;
+      color: var(--ws-blue);
+    }
+
+    .high-board .best b { color: var(--ws-red); }
+
+    .rules {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.55rem;
+      margin: 0 0 1.15rem;
+    }
+
+    .rule {
+      padding: 0.7rem 0.4rem;
+      background: #eef3ff;
+      border: 3px solid var(--ws-blue);
+      border-radius: 16px;
+      font-size: clamp(0.72rem, 1.6vw, 0.9rem);
+      font-weight: 800;
+    }
+
+    .rule b {
+      display: block;
+      font-family: "Bungee", sans-serif;
+      font-size: 1.02em;
+      margin-bottom: 0.12rem;
+      color: var(--ws-blue);
+    }
+
+    .rule.warn {
+      background: #ffe4e6;
+      border-color: var(--ws-red);
+    }
+
+    .rule.warn b { color: var(--ws-red); }
+
+    .diff {
+      display: inline-flex;
+      border: 4px solid var(--ws-blue);
+      border-radius: 16px;
+      overflow: hidden;
+      margin: 0 0 1rem;
+      pointer-events: auto;
+    }
+
+    .diff button {
+      appearance: none;
+      border: 0;
+      background: #fff;
+      color: var(--ws-blue);
+      font-family: "Bungee", sans-serif;
+      font-size: clamp(0.8rem, 2.2vw, 1rem);
+      padding: 0.55rem 1.15rem;
+      min-height: 2.8rem;
+      cursor: pointer;
+    }
+
+    .diff button.on {
+      background: var(--ws-red);
+      color: #fff;
+    }
+
+    .hud .diff {
+      margin: 0;
+      border-width: 3px;
+      border-color: #fff;
+      box-shadow: 3px 3px 0 rgba(0,0,0,0.25);
+    }
+
+    .hud .diff button {
+      min-height: 2.15rem;
+      font-size: 0.72rem;
+      padding: 0.28rem 0.7rem;
+      background: var(--panel);
+      color: #fff;
+    }
+
+    .hud .diff button.on {
+      background: var(--ws-red);
+    }
+
+    #diffHud,
+    #rowsHud,
+    #playHud {
+      display: none;
+    }
+
+    .toggles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      justify-content: center;
+      margin: 0 0 1rem;
+    }
+
+    .toggles .diff { margin: 0; }
+
+    .big-btn {
+      pointer-events: auto;
+      appearance: none;
+      border: 4px solid var(--ws-blue);
+      background: var(--ws-red);
+      color: #fff;
+      font-family: "Bungee", sans-serif;
+      font-size: clamp(1rem, 3vw, 1.45rem);
+      padding: 0.85rem 1.4rem;
+      border-radius: 18px;
+      min-width: 14rem;
+      min-height: 4.3rem;
+      box-shadow: 0 6px 0 #9a1520;
+      cursor: pointer;
+    }
+
+    .big-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #9a1520; }
+
+    .big-btn:disabled {
+      pointer-events: none;
+      opacity: 0.45;
+      transform: none;
+      box-shadow: 0 6px 0 #9a1520;
+    }
+
+    .ghost {
+      margin-top: 0.75rem;
+      background: #fff;
+      color: var(--ws-blue);
+      box-shadow: 0 6px 0 #9aaed8;
+    }
+
+    .ghost:active { box-shadow: 0 2px 0 #9aaed8; }
+
+    .over-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.5rem;
+      margin: 0 0 1rem;
+    }
+
+    #overStatsCoop {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    @media (min-width: 520px) {
+      #overStatsCoop { grid-template-columns: repeat(4, 1fr); }
+    }
+
+    .over-stats div {
+      padding: 0.55rem 0.3rem;
+      border: 3px solid var(--ws-blue);
+      border-radius: 14px;
+      background: #eef3ff;
+    }
+
+    .over-stats span {
+      display: block;
+      font-size: 0.68rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      font-weight: 800;
+      color: var(--ws-blue);
+    }
+
+    .over-stats b {
+      font-family: "Bungee", sans-serif;
+      font-size: clamp(1.3rem, 3.4vw, 1.9rem);
+      color: var(--ws-red);
+    }
+
+    #call {
+      background:
+        radial-gradient(ellipse at 50% 40%, rgba(238, 42, 53, 0.35), transparent 55%),
+        rgba(18, 8, 16, 0.82);
+    }
+
+    .phone {
+      width: min(420px, 100%);
+      background: linear-gradient(180deg, #2a2a30, #121216);
+      border: 7px solid #3a3a42;
+      border-radius: 38px;
+      padding: 1.1rem 1rem 1.2rem;
+      box-shadow: 0 18px 0 #07070a, 0 28px 50px rgba(0,0,0,0.45);
+      text-align: center;
+      animation: ring-shake 0.18s linear infinite;
+    }
+
+    .phone-notch {
+      width: 7.2rem;
+      height: 0.55rem;
+      margin: 0 auto 0.7rem;
+      background: #09090c;
+      border-radius: 8px;
+    }
+
+    .phone-screen {
+      background: #fff8f2;
+      color: var(--ink);
+      border-radius: 22px;
+      padding: 1rem 0.9rem 1.1rem;
+      border: 3px solid #ee2a35;
+    }
+
+    .phone-kicker {
+      font-size: 0.72rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      font-weight: 900;
+      color: var(--ws-red);
+    }
+
+    .parent-face {
+      width: 5.4rem;
+      height: 5.4rem;
+      margin: 0.55rem auto 0.35rem;
+      border-radius: 50%;
+      background: #f0c2a0;
+      border: 4px solid #12244f;
+      position: relative;
+    }
+
+    .parent-face::before,
+    .parent-face::after {
+      content: "";
+      position: absolute;
+      top: 1.35rem;
+      width: 1.15rem;
+      height: 0.28rem;
+      background: #12244f;
+      border-radius: 4px;
+    }
+
+    .parent-face::before { left: 0.85rem; transform: rotate(18deg); }
+    .parent-face::after { right: 0.85rem; transform: rotate(-18deg); }
+
+    .parent-eyes {
+      position: absolute;
+      top: 2.05rem;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: center;
+      gap: 1.1rem;
+    }
+
+    .parent-eyes i {
+      width: 0.55rem;
+      height: 0.55rem;
+      background: #12244f;
+      border-radius: 50%;
+    }
+
+    .parent-mouth {
+      position: absolute;
+      left: 50%;
+      bottom: 0.85rem;
+      width: 1.7rem;
+      height: 1.05rem;
+      margin-left: -0.85rem;
+      border: 3px solid #12244f;
+      border-radius: 0 0 18px 18px;
+      background: #ee2a35;
+    }
+
+    .phone-who {
+      font-family: "Bungee", sans-serif;
+      font-size: clamp(1.15rem, 4vw, 1.55rem);
+      color: var(--ws-blue);
+      line-height: 1.05;
+    }
+
+    .phone-screen p {
+      margin: 0.45rem 0 0.85rem;
+      font-size: clamp(0.95rem, 2.4vw, 1.12rem);
+    }
+
+    .phone .big-btn {
+      min-width: 12rem;
+      min-height: 3.6rem;
+      font-size: clamp(0.9rem, 2.6vw, 1.15rem);
+    }
+
+    @keyframes ring-shake {
+      0% { transform: rotate(-1.4deg) translateX(-2px); }
+      50% { transform: rotate(1.4deg) translateX(2px); }
+      100% { transform: rotate(-1.4deg) translateX(-2px); }
+    }
+
+    @media (max-width: 800px) {
+      .rules, .high-board, .over-stats { grid-template-columns: 1fr 1fr; }
+      .who { width: 100%; text-align: center; }
+    }
+
+    @media (max-width: 520px) {
+      .rules { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="stage"></canvas>
+
+  <div class="hud" id="hud" hidden>
+    <div class="top">
+      <div class="side">
+        <div class="who" id="dutyEl">DUTY</div>
+        <div class="meter ok"><span>Home</span><b id="boardEl">0/0</b></div>
+        <div class="meter combo"><span>Combo</span><b id="comboEl">x1</b></div>
+        <div class="diff" id="diffHud" role="group" aria-label="Difficulty">
+          <button type="button" data-diff="easy">EASY</button>
+          <button type="button" data-diff="hard">HARD</button>
+        </div>
+        <div class="diff" id="rowsHud" role="group" aria-label="Rows">
+          <button type="button" data-rows="3">3 ROWS</button>
+          <button type="button" data-rows="2">2 ROWS</button>
+        </div>
+        <div class="diff" id="playHud" role="group" aria-label="Players">
+          <button type="button" data-play="1">1P</button>
+          <button type="button" data-play="2">2P</button>
+        </div>
+      </div>
+      <div class="brand-clock">
+        <img class="hud-logo" src="wilson-stuart-logo.png" alt="Wilson Stuart School" />
+        <div class="clock"><span>Home time</span><b id="timeEl">90</b></div>
+      </div>
+      <div class="side right">
+        <div class="meter hot">
+          <span>Parent calls</span>
+          <b id="callEl">0/3</b>
+          <div class="phones" id="phones"></div>
+        </div>
+        <div class="meter" id="scoreMeterSolo"><span>Score</span><b id="scoreEl">0</b></div>
+        <div class="coop-scores">
+          <div class="meter left-score"><span>Left</span><b id="scoreL">0</b></div>
+          <div class="meter right-score"><span>Right</span><b id="scoreR">0</b></div>
+        </div>
+      </div>
+    </div>
+    <div class="hint" id="hint">Hard: match the cards yourself. Long waits make pupils upset.</div>
+  </div>
+
+  <div class="overlay" id="title">
+    <div class="card">
+      <img class="brand-logo" src="wilson-stuart-logo.png" alt="Wilson Stuart School" />
+      <h1>HOME TIME</h1>
+      <div class="academy">Wilson Stuart Bus Bay · AFJ</div>
+      <div class="high-board">
+        <div class="best"><span>High score</span><b id="highBest">0</b></div>
+        <div><span>Most boarded</span><b id="highBoarded">0</b></div>
+        <div><span>Best combo</span><b id="highCombo">x1</b></div>
+      </div>
+      <p>The bell’s gone. Most pupils go on the 300s — there is one 500 — and some go home with parents. If a bus is sitting with its engine running, tap the driver’s window and tell them to switch it off. If the queue gets too cross, tap <b>Mr Harris’s</b> window and he will ask them to be patient. <b>Graham</b> the car park attendant wanders the bays — snip his beard before it reaches his toes and trips him up. Use <b>2 rows</b> if you cannot reach the top of the screen. In <b>2 players</b> you take turns: Left uses the left queue, Right the right — one boarding attempt each, then swap. Parent cars leave at the bottom right. Staff Tim is in his Hawaiian shirt on the djembe.</p>
+      <div class="rules">
+        <div class="rule"><b>300s + 500</b>Match the card to the bus</div>
+        <div class="rule"><b>GRAHAM</b>Snip his beard before it trips him</div>
+        <div class="rule"><b>2 PLAYERS</b>Left / Right take turns · own scores</div>
+        <div class="rule warn"><b>QUEUE</b>Too cross? Tap Mr Harris’s window</div>
+      </div>
+      <div class="toggles">
+        <div class="diff" id="diffTitle" role="group" aria-label="Difficulty">
+          <button type="button" data-diff="easy">EASY</button>
+          <button type="button" data-diff="hard">HARD</button>
+        </div>
+        <div class="diff" id="rowsTitle" role="group" aria-label="Rows">
+          <button type="button" data-rows="3">3 ROWS</button>
+          <button type="button" data-rows="2">2 ROWS</button>
+        </div>
+        <div class="diff" id="playTitle" role="group" aria-label="Players">
+          <button type="button" data-play="1">1 PLAYER</button>
+          <button type="button" data-play="2">2 PLAYERS</button>
+        </div>
+      </div>
+      <button type="button" class="big-btn" id="btnPlay">START HOME TIME</button>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="call">
+    <div class="phone">
+      <div class="phone-notch"></div>
+      <div class="phone-screen">
+        <div class="phone-kicker">Incoming call</div>
+        <div class="parent-face" aria-hidden="true">
+          <div class="parent-eyes"><i></i><i></i></div>
+          <div class="parent-mouth"></div>
+        </div>
+        <div class="phone-who" id="callWho">PIP’S MUM</div>
+        <p id="callText">That is not their bus!</p>
+        <button type="button" class="big-btn" id="btnHang">HANG UP</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="over">
+    <div class="card">
+      <img class="brand-logo" src="wilson-stuart-logo.png" alt="Wilson Stuart School" />
+      <h2 id="overTitle">Last bus is leaving</h2>
+      <div class="over-stats" id="overStatsSolo">
+        <div><span>Score</span><b id="overScore">0</b></div>
+        <div><span>Boarded</span><b id="overBoard">0</b></div>
+        <div><span>Calls</span><b id="overCalls">0</b></div>
+      </div>
+      <div class="over-stats hidden" id="overStatsCoop">
+        <div><span>Left</span><b id="overLeft">0</b></div>
+        <div><span>Right</span><b id="overRight">0</b></div>
+        <div><span>Boarded</span><b id="overBoard2">0</b></div>
+        <div><span>Calls</span><b id="overCalls2">0</b></div>
+      </div>
+      <p id="overText"></p>
+      <button type="button" class="big-btn" id="btnAgain">ANOTHER RUN</button>
+      <button type="button" class="big-btn ghost" id="btnHome">BACK TO MENU</button>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="paused">
+    <div class="card">
+      <h2>Paused</h2>
+      <p>Spacebar to carry on — or tap resume. The buses are still on the yard.</p>
+      <button type="button" class="big-btn" id="btnResume">RESUME</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("stage");
+    const ctx = canvas.getContext("2d");
+    const hud = document.getElementById("hud");
+    const title = document.getElementById("title");
+    const over = document.getElementById("over");
+    const pausedEl = document.getElementById("paused");
+    const callEl = document.getElementById("call");
+
+    const NAMES = ["Ash", "Bea", "Cam", "Dee", "Eli", "Fay", "Gus", "Ivy", "Jed", "Kim", "Len", "Mo", "Ned", "Ola", "Pip", "Rae", "Sid", "Tess", "Uma", "Vic", "Wes", "Zed"];
+    const PUPIL_JUMPERS = ["#ee2a35", "#1a4799", "#2f8a3c", "#7a3cb0", "#d46a12", "#0b5f63"];
+    const PUPIL_HAIR = ["#2a1a10", "#5a3310", "#c48a28", "#1a1a1a", "#8a4a20", "#d8c4a0"];
+    const PARENTS = ["Mum", "Dad", "Nan", "Grandad"];
+    const BUS_300S = [301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 314, 316, 318];
+    const BUS_500 = 500;
+    const DRIVERS = ["Khan", "Steve", "Pat", "Mo", "Rita", "Ash", "Jo", "Sam"];
+    const HS_KEY = "ws-home-time-high";
+    const DIFF_KEY = "ws-home-time-diff";
+    const ROW_KEY = "ws-home-time-rows";
+    const PLAY_KEY = "ws-home-time-players";
+    const CAR_COLOURS = ["#1a4799", "#2a6a38", "#6a3a8a", "#8a2a2a", "#2a4a6a"];
+
+    const WAIT_RANTS = [
+      (n, right) => `${n} has been in that bay for ages. Can somebody get them on ${placeLabel(right)}?`,
+      (n) => `We’re sat in the car park and ${n} is still standing there looking furious.`,
+      (n, right) => `${n} is fed up. Home time means home — they need ${placeLabel(right)} now.`
+    ];
+
+    const RANTS = [
+      (n, right, wrong) => `You’ve put ${n} on ${placeLabel(wrong)}! We’re waiting on ${placeLabel(right)}!`,
+      (n, right) => `Where is ${n}? Nan’s at the window and they are not on ${placeLabel(right)}!`,
+      (n, right, wrong) => `That is NOT ${n}’s ride. ${placeLabel(wrong)} goes the other way. They need ${placeLabel(right)}.`,
+      (n, right) => `I’m on the phone to the office. ${n} does not go there — they are ${placeLabel(right)}.`,
+      (n, right, wrong) => `${placeLabel(wrong)} has just pulled round and ${n} is on it. We need ${placeLabel(right)}!`
+    ];
+
+    let W = 0, H = 0, dpr = 1;
+    let mode = "title";
+    let paused = false;
+    let last = 0;
+    let shake = 0;
+    let flash = 0;
+    let flashColor = "244,211,94";
+    let lockUntil = 0;
+    let pointerId = null;
+    let hold = null;
+    const holds = new Map();
+    let ringTimer = 0;
+    let hudT = 0;
+    let difficulty = loadDiff();
+    let rowCount = loadRows();
+    let twoPlayer = loadTwoPlayer();
+    let turnNudgeT = 0;
+
+    const state = blankState();
+
+    function blankState() {
+      return {
+        time: 90,
+        score: 0,
+        scores: [0, 0],
+        combo: 1,
+        combos: [1, 1],
+        bestCombo: 1,
+        turn: 0,
+        calls: 0,
+        boarded: 0,
+        total: 0,
+        buses: [],
+        pickup: null,
+        tim: blankTim(),
+        graham: blankGraham(),
+        people: [],
+        pops: [],
+        bits: [],
+        spawnI: 0,
+        spawnT: 0.4,
+        bellT: 0,
+        call: null,
+        overReason: "",
+        harrisCool: 0,
+        harrisSayT: 0
+      };
+    }
+
+    function rand(a, b) { return a + Math.random() * (b - a); }
+    function pick(arr) { return arr[(Math.random() * arr.length) | 0]; }
+    function clamp(n, a, b) { return Math.max(a, Math.min(b, n)); }
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = (Math.random() * (i + 1)) | 0;
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function blankTim() {
+      return {
+        t: 0,
+        step: 0,
+        tempo: 0.24,
+        pattern: [1, 0, 1, 0, 1, 0, 0, 1],
+        bounce: 0,
+        flash: 0,
+        arm: 0
+      };
+    }
+
+    function blankGraham() {
+      return {
+        x: 0,
+        y: 0,
+        tx: 0,
+        ty: 0,
+        i: 0,
+        walk: 0,
+        beard: 0.22,
+        tripT: 0,
+        snipT: 0,
+        sayT: 0,
+        say: "",
+        w: 70,
+        h: 118,
+        facing: 1
+      };
+    }
+
+    function destLabel(dest) {
+      return dest === "parents" ? "CAR" : String(dest);
+    }
+
+    function placeLabel(dest) {
+      if (dest === "parents" || dest === "the car" || dest === "CAR") return "the parent car";
+      if (dest === "a bus") return "a bus";
+      return "bus " + dest;
+    }
+
+    function destOf(person) {
+      return person.dest === "parents" ? "parents" : person.busNo;
+    }
+
+    function loadDiff() {
+      try {
+        const v = localStorage.getItem(DIFF_KEY);
+        return v === "easy" ? "easy" : "hard";
+      } catch (err) {
+        return "hard";
+      }
+    }
+
+    function easyHelp() {
+      return difficulty === "easy";
+    }
+
+    function setDifficulty(next) {
+      difficulty = next === "easy" ? "easy" : "hard";
+      try { localStorage.setItem(DIFF_KEY, difficulty); } catch (err) { /* ignore */ }
+      document.querySelectorAll("button[data-diff]").forEach(btn => {
+        btn.classList.toggle("on", btn.getAttribute("data-diff") === difficulty);
+      });
+      syncHud();
+    }
+
+    function wireDiff(id) {
+      const group = document.getElementById(id);
+      if (!group) return;
+      group.addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-diff]");
+        if (!btn) return;
+        e.preventDefault();
+        e.stopPropagation();
+        setDifficulty(btn.getAttribute("data-diff"));
+      });
+    }
+
+    function loadRows() {
+      try {
+        return localStorage.getItem(ROW_KEY) === "2" ? 2 : 3;
+      } catch (err) {
+        return 3;
+      }
+    }
+
+    function setRows(next) {
+      rowCount = Number(next) === 2 ? 2 : 3;
+      try { localStorage.setItem(ROW_KEY, String(rowCount)); } catch (err) { /* ignore */ }
+      document.querySelectorAll("button[data-rows]").forEach(btn => {
+        btn.classList.toggle("on", Number(btn.getAttribute("data-rows")) === rowCount);
+      });
+      geomCache = null;
+      relayoutVehicles();
+      syncHud();
+    }
+
+    function wireRows(id) {
+      const group = document.getElementById(id);
+      if (!group) return;
+      group.addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-rows]");
+        if (!btn) return;
+        e.preventDefault();
+        e.stopPropagation();
+        setRows(btn.getAttribute("data-rows"));
+      });
+    }
+
+    function loadTwoPlayer() {
+      try {
+        return localStorage.getItem(PLAY_KEY) === "2";
+      } catch (err) {
+        return false;
+      }
+    }
+
+    function isCoop() {
+      return twoPlayer;
+    }
+
+    function turnSide() {
+      return state.turn === 0 ? "left" : "right";
+    }
+
+    function turnName() {
+      return state.turn === 0 ? "LEFT" : "RIGHT";
+    }
+
+    function awardScore(pts) {
+      const n = Math.round(pts);
+      if (isCoop()) {
+        state.scores[state.turn] += n;
+        state.score = Math.max(state.scores[0], state.scores[1]);
+      } else {
+        state.score += n;
+      }
+    }
+
+    function bumpCombo() {
+      state.combo += 1;
+      state.bestCombo = Math.max(state.bestCombo, state.combo - 1);
+      if (isCoop()) state.combos[state.turn] = state.combo;
+    }
+
+    function resetCombo() {
+      state.combo = 1;
+      if (isCoop()) state.combos[state.turn] = 1;
+    }
+
+    function passTurn(label) {
+      if (!isCoop() || mode !== "play") return;
+      state.combos[state.turn] = state.combo;
+      state.turn = 1 - state.turn;
+      state.combo = state.combos[state.turn] || 1;
+      turnNudgeT = 1.5;
+      const text = label || (turnName() + "’S TURN");
+      pop(text, W * 0.5, H * 0.2, state.turn === 0 ? "#ee2a35" : "#1a4799", true);
+      syncHud();
+    }
+
+    function setTwoPlayer(next) {
+      twoPlayer = String(next) === "2" || next === true;
+      try { localStorage.setItem(PLAY_KEY, twoPlayer ? "2" : "1"); } catch (err) { /* ignore */ }
+      document.body.classList.toggle("coop", twoPlayer);
+      document.querySelectorAll("button[data-play]").forEach(btn => {
+        btn.classList.toggle("on", (btn.getAttribute("data-play") === "2") === twoPlayer);
+      });
+      geomCache = null;
+      if (mode === "play") resetGame();
+      else relayoutVehicles();
+      syncHud();
+    }
+
+    function wirePlay(id) {
+      const group = document.getElementById(id);
+      if (!group) return;
+      group.addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-play]");
+        if (!btn) return;
+        e.preventDefault();
+        e.stopPropagation();
+        setTwoPlayer(btn.getAttribute("data-play"));
+      });
+    }
+
+    function parentSlotOf(geom) {
+      return geom.exit || geom.slots[geom.slots.length - 1];
+    }
+
+    function busSlotsOf(geom) {
+      if (geom.exit) return geom.slots;
+      return geom.slots.slice(0, -1);
+    }
+
+    function heldPerson() {
+      for (const h of holds.values()) {
+        if (h && h.person) return h.person;
+      }
+      return hold && hold.person ? hold.person : null;
+    }
+
+    function heldMatching(fn) {
+      for (const h of holds.values()) {
+        if (h && h.person && fn(h.person)) return h.person;
+      }
+      if (hold && hold.person && fn(hold.person)) return hold.person;
+      return null;
+    }
+
+    function relayoutVehicles() {
+      const geom = getGeom();
+      if (!geom.slots.length) return;
+      const parentSlot = parentSlotOf(geom);
+      const busSlots = busSlotsOf(geom);
+      state.buses.forEach((bus, i) => {
+        const slot = busSlots[Math.min(i, Math.max(0, busSlots.length - 1))];
+        if (slot) applyBusGeom(bus, slot);
+      });
+      if (state.pickup) applyPickupGeom(state.pickup, parentSlot);
+    }
+
+    function roundRect(x, y, w, h, rr) {
+      const r = Math.min(rr, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function hit(box, x, y, pad) {
+      const p = pad || 0;
+      return x >= box.x - p && x <= box.x + box.w + p && y >= box.y - p && y <= box.y + box.h + p;
+    }
+
+    const audio = {
+      ctx: null,
+      unlock() {
+        if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        if (this.ctx.state === "suspended") this.ctx.resume();
+      },
+      beep(freq, dur, type, vol, slide) {
+        if (!this.ctx) return;
+        const t = this.ctx.currentTime;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = type || "square";
+        o.frequency.setValueAtTime(freq, t);
+        if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
+        g.gain.setValueAtTime(vol || 0.08, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        o.connect(g); g.connect(this.ctx.destination);
+        o.start(t); o.stop(t + dur);
+      },
+      bell() {
+        this.beep(880, 0.35, "square", 0.07);
+        setTimeout(() => this.beep(660, 0.45, "square", 0.07), 360);
+      },
+      pickUp() { this.beep(420, 0.08, "triangle", 0.05, 620); },
+      ok() {
+        this.beep(520, 0.1, "square", 0.07);
+        setTimeout(() => this.beep(740, 0.16, "square", 0.07), 80);
+      },
+      lift() { this.beep(140, 0.28, "sawtooth", 0.05, 90); },
+      door() { this.beep(240, 0.14, "triangle", 0.05, 160); },
+      no() { this.beep(180, 0.18, "square", 0.07, 90); },
+      ring() {
+        this.beep(780, 0.18, "square", 0.07);
+        setTimeout(() => this.beep(780, 0.18, "square", 0.07), 220);
+      },
+      hang() { this.beep(200, 0.12, "sine", 0.05, 90); },
+      engine() { this.beep(90, 0.28, "sawtooth", 0.05, 55); },
+      idleTick() { this.beep(46, 0.14, "sawtooth", 0.028, 34); },
+      engineOff() {
+        this.beep(140, 0.1, "triangle", 0.06, 90);
+        setTimeout(() => this.beep(220, 0.16, "square", 0.06), 90);
+      },
+      harris() {
+        this.beep(330, 0.12, "triangle", 0.06);
+        setTimeout(() => this.beep(440, 0.18, "square", 0.06), 100);
+      },
+      arrive() { this.beep(160, 0.16, "triangle", 0.05, 240); },
+      snip() {
+        this.beep(920, 0.07, "triangle", 0.07, 480);
+        setTimeout(() => this.beep(1240, 0.08, "square", 0.05, 700), 40);
+      },
+      trip() {
+        this.beep(90, 0.22, "sawtooth", 0.08, 40);
+        setTimeout(() => this.beep(60, 0.28, "triangle", 0.06, 28), 120);
+      },
+      djembe(accent) {
+        if (!this.ctx) return;
+        const t = this.ctx.currentTime;
+        const boom = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        boom.type = "sine";
+        boom.frequency.setValueAtTime(accent ? 108 : 82, t);
+        boom.frequency.exponentialRampToValueAtTime(accent ? 52 : 38, t + 0.22);
+        g.gain.setValueAtTime(accent ? 0.18 : 0.11, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+        boom.connect(g);
+        g.connect(this.ctx.destination);
+        boom.start(t);
+        boom.stop(t + 0.26);
+        const slap = this.ctx.createOscillator();
+        const sg = this.ctx.createGain();
+        slap.type = "triangle";
+        slap.frequency.setValueAtTime(accent ? 320 : 210, t);
+        slap.frequency.exponentialRampToValueAtTime(90, t + 0.08);
+        sg.gain.setValueAtTime(accent ? 0.08 : 0.04, t);
+        sg.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+        slap.connect(sg);
+        sg.connect(this.ctx.destination);
+        slap.start(t);
+        slap.stop(t + 0.1);
+      }
+    };
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth;
+      H = window.innerHeight;
+      canvas.width = Math.floor(W * dpr);
+      canvas.height = Math.floor(H * dpr);
+      canvas.style.width = W + "px";
+      canvas.style.height = H + "px";
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      canvas.style.touchAction = "none";
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    let geomCache = null;
+
+    function visibleHudBoxes(selector) {
+      if (!hud || hud.hidden) return [];
+      const boxes = [];
+      document.querySelectorAll(selector).forEach((el) => {
+        const b = el.getBoundingClientRect();
+        if (b.width < 8 || b.height < 8) return;
+        boxes.push({ x: b.left, y: b.top, w: b.width, h: b.height });
+      });
+      return boxes;
+    }
+
+    function hudLayoutKey() {
+      const boxes = visibleHudBoxes(".hud .top, .hud .side.right > *");
+      if (!boxes.length) return "0";
+      return boxes.map((b) => [b.x, b.y, b.w, b.h].map((n) => Math.round(n)).join(",")).join("|");
+    }
+
+    function topHudBottom() {
+      const boxes = visibleHudBoxes(".hud .top");
+      return boxes.reduce((m, b) => Math.max(m, b.y + b.h), 0);
+    }
+
+    function getGeom() {
+      const rows = rowCount === 2 ? 2 : 3;
+      const coop = isCoop();
+      const hudKey = coop ? hudLayoutKey() : "0";
+      if (geomCache && geomCache._w === W && geomCache._h === H && geomCache._rows === rows && geomCache._two === coop && geomCache._hud === hudKey) return geomCache;
+      const portrait = !coop && H >= W * 0.9;
+      const hintH = Math.max(58, H * 0.09);
+      let school, park, bay, bayL, bayR;
+      let harrisBelowHud = false;
+      if (coop) {
+        const rightBoxes = visibleHudBoxes(".hud .side.right > *");
+        const centerBoxes = visibleHudBoxes(".hud .brand-clock");
+        const blockLeft = rightBoxes.reduce((m, b) => Math.min(m, b.x), Infinity);
+        const hudBottom = rightBoxes.reduce((m, b) => Math.max(m, b.y + b.h), 0);
+        const clockRight = centerBoxes.reduce((m, b) => Math.max(m, b.x + b.w), 0);
+        const bayWGuess = Math.max(96, Math.min(160, W * 0.13));
+        const parkLeft = 8 + bayWGuess + 10;
+        const hwGuess = 118;
+        const headerBottom = topHudBottom();
+        const faceRoom = 86;
+        let schoolH = rows === 2 ? Math.max(72, H * 0.12) : Math.max(88, H * 0.14);
+        schoolH = Math.max(schoolH, headerBottom + faceRoom);
+        schoolH = Math.min(schoolH, Math.max(headerBottom + 64, H * 0.36));
+        if (isFinite(blockLeft)) {
+          const shifted = blockLeft - hwGuess - 16;
+          if (shifted < Math.max(parkLeft + 124, clockRight + 12)) harrisBelowHud = true;
+        }
+        if (harrisBelowHud) schoolH = Math.max(schoolH, hudBottom + 86);
+        school = { x: 0, y: 0, w: W, h: schoolH, side: "top" };
+        const bayW = Math.max(96, Math.min(160, W * 0.13));
+        const parkTop = school.h + 6;
+        const parkH = H - parkTop - hintH;
+        bayL = { x: 8, y: parkTop, w: bayW, h: parkH, side: "left" };
+        bayR = { x: W - 8 - bayW, y: parkTop, w: bayW, h: parkH, side: "right" };
+        park = { x: bayL.x + bayL.w + 10, y: parkTop, w: Math.max(160, bayR.x - (bayL.x + bayL.w) - 20), h: parkH };
+        bay = bayL;
+      } else if (portrait) {
+        school = { x: 0, y: 0, w: W, h: rows === 2 ? Math.max(78, H * 0.11) : Math.max(108, H * 0.16), side: "top" };
+        bay = { x: 10, y: school.h + 2, w: W - 20, h: Math.max(72, H * 0.12) };
+        park = { x: 8, y: bay.y + bay.h + 4, w: W - 16, h: H - (bay.y + bay.h) - hintH };
+        bayL = bay;
+        bayR = null;
+      } else {
+        school = { x: 0, y: 0, w: Math.max(150, Math.min(240, W * 0.18)), h: H, side: "left" };
+        const bayW = Math.max(88, Math.min(140, W * 0.11));
+        const parkTop = rows === 2 ? H * 0.36 : H * 0.12;
+        const bayTop = rows === 2 ? H * 0.32 : H * 0.16;
+        bay = { x: school.w + 4, y: bayTop, w: bayW, h: H - bayTop - hintH };
+        park = { x: school.w + bayW + 12, y: parkTop, w: W - school.w - bayW - 20, h: H - parkTop - hintH };
+        bayL = bay;
+        bayR = null;
+      }
+      let cols = park.w < 560 ? 2 : 3;
+      if (rows === 2) cols = park.w < 520 ? 3 : 4;
+      if (coop && rows === 2) cols = Math.min(4, Math.max(3, cols));
+      const need = Math.max(rows * cols, (state.buses && state.buses.length ? state.buses.length + (coop ? 0 : 1) : 0));
+      while (rows * cols < need) {
+        if (rows === 2 && cols >= 4) break;
+        cols += 1;
+      }
+      if (rows === 2) cols = Math.min(4, cols);
+      const topPad = rows === 2 && (portrait || coop) ? park.h * (coop ? 0.08 : 0.22) : 0;
+      const usedH = park.h - topPad;
+      const rowH = usedH / rows;
+      const sizeCols = (rows === 2 && cols === 4) ? 5 : cols;
+      const colW = park.w / sizeCols;
+      const xOff = (park.w - cols * colW) / 2;
+      const buses = [];
+      let exit = null;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const w = colW * 0.94;
+          const h = rowH * 0.82;
+          const x = park.x + xOff + c * colW + (colW - w) / 2;
+          const y = park.y + topPad + r * rowH + (rowH - h) * 0.45;
+          if (coop && r === rows - 1 && c === cols - 1) {
+            exit = { row: r, col: c, x, y, w, h };
+            continue;
+          }
+          buses.push({ row: r, col: c, x, y, w, h });
+        }
+      }
+      let tim;
+      let harris;
+      if (coop) {
+        const faceTop = topHudBottom() + 6;
+        const faceH = Math.max(56, school.h - faceTop - 4);
+        const th = Math.min(76, faceH);
+        tim = { x: park.x + 8, y: school.h - th - 4, w: 108, h: th };
+        const hw = Math.min(118, park.w * 0.28);
+        const hh = Math.min(70, faceH);
+        const rightBoxes = visibleHudBoxes(".hud .side.right > *");
+        const blockLeft = rightBoxes.reduce((m, b) => Math.min(m, b.x), Infinity);
+        let hx = park.x + park.w - hw - 10;
+        let hy = school.h - hh - 4;
+        if (hy < faceTop && isFinite(blockLeft)) hx = Math.min(hx, blockLeft - hw - 16);
+        hx = clamp(hx, park.x + 124, Math.max(park.x + 124, park.x + park.w - hw - 8));
+        harris = { x: hx, y: Math.max(6, hy), w: hw, h: hh };
+      } else if (portrait) {
+        tim = rows === 2
+          ? { x: Math.max(8, W - 108), y: bay.y + Math.max(4, bay.h * 0.06), w: 96, h: Math.min(78, bay.h - 6) }
+          : { x: school.w * 0.06, y: school.h - 78, w: 96, h: 74 };
+        const hw = Math.min(108, school.w * 0.24);
+        const hh = Math.min(72, school.h * 0.62);
+        harris = { x: 8, y: Math.max(8, school.h - hh - 4), w: hw, h: hh };
+      } else {
+        tim = { x: 10, y: school.h * (rows === 2 ? 0.58 : 0.68), w: 128, h: 118 };
+        const hw = Math.min(124, school.w * 0.72);
+        const hh = Math.min(100, school.h * 0.2);
+        harris = { x: school.x + 10, y: school.h * (rows === 2 ? 0.32 : 0.28), w: hw, h: hh };
+      }
+      geomCache = {
+        portrait, coop, cols, rows, topPad, school, park, bay, bayL, bayR, exit,
+        hudBottom: coop ? topHudBottom() : 0,
+        slots: buses, tim, harris, _w: W, _h: H, _rows: rows, _two: coop, _hud: hudKey
+      };
+      return geomCache;
+    }
+
+    function doorBox(b) {
+      return { x: b.x + b.w * 0.26, y: b.y + b.h * 0.22, w: b.w * 0.34, h: b.h * 0.62 };
+    }
+    function liftBox(b) {
+      return { x: b.x + b.w * 0.76, y: b.y + b.h * 0.12, w: b.w * 0.24, h: b.h * 0.78 };
+    }
+    function windowBox(b) {
+      return { x: b.x + b.w * 0.04, y: b.y + b.h * 0.14, w: b.w * 0.24, h: b.h * 0.32 };
+    }
+
+    function applyBusGeom(bus, slot) {
+      bus.x = slot.x; bus.y = slot.y; bus.w = slot.w; bus.h = slot.h;
+      bus.row = slot.row; bus.col = slot.col;
+      bus.door = doorBox(bus);
+      bus.lift = liftBox(bus);
+    }
+
+    function makeMobility() {
+      const m = Math.random();
+      if (m > 0.55) return "wheelchair";
+      if (m > 0.32) return "walker";
+      return "walk";
+    }
+
+    function personSize(mobility, geom) {
+      geom = geom || getGeom();
+      const height = clamp(geom.park.h / Math.max(2, geom.rows || 3) * 0.5, 50, 102);
+      const width = height * (mobility === "wheelchair" ? 0.82 : mobility === "walker" ? 0.64 : 0.52);
+      return { w: width, h: height };
+    }
+
+    function makePerson(dest, mobility, name) {
+      const size = personSize(mobility);
+      return {
+        name,
+        dest,
+        busNo: destLabel(dest),
+        mobility,
+        x: 0,
+        y: 0,
+        tx: 0,
+        ty: 0,
+        w: size.w,
+        h: size.h,
+        hair: pick(PUPIL_HAIR),
+        jumper: pick(PUPIL_JUMPERS),
+        walk: rand(0, Math.PI * 2),
+        state: "queued",
+        t: 0,
+        waitT: 0,
+        moodStage: 0,
+        sulkCall: false,
+        bus: null,
+        side: "left",
+        vx: 0
+      };
+    }
+
+    function applyPickupGeom(car, slot) {
+      if (!car || !slot) return;
+      car.homeX = slot.x;
+      car.homeY = slot.y;
+      car.w = slot.w;
+      car.h = slot.h;
+      if (!car.phase || car.phase === "parked") {
+        car.x = slot.x;
+        car.y = slot.y;
+        car.phase = "parked";
+      }
+    }
+
+    function makeCar(slot) {
+      const car = {
+        dest: "parents",
+        need: 1,
+        got: 0,
+        glow: 0,
+        shake: 0,
+        doorT: 0,
+        phase: "parked",
+        color: pick(CAR_COLOURS)
+      };
+      applyPickupGeom(car, slot);
+      return car;
+    }
+
+    function resetGame() {
+      Object.assign(state, blankState());
+      const geom = getGeom();
+      const parentSlot = parentSlotOf(geom);
+      const busSlots = busSlotsOf(geom);
+      const others = shuffle(BUS_300S).slice(0, Math.max(0, busSlots.length - 1));
+      const numbers = shuffle([BUS_500, ...others]);
+      const names = shuffle(NAMES);
+      let ni = 0;
+      state.buses = busSlots.map((slot, i) => {
+        const bus = {
+          number: numbers[i],
+          driver: pick(DRIVERS),
+          hair: pick(PUPIL_HAIR),
+          need: 0,
+          got: 0,
+          doorT: 0,
+          liftT: 0,
+          liftHold: null,
+          glow: 0,
+          shake: 0,
+          engineOn: false,
+          engineCool: rand(4, 14),
+          engineT: 0,
+          sayT: 0,
+          say: ""
+        };
+        applyBusGeom(bus, slot);
+        return bus;
+      });
+      state.pickup = makeCar(parentSlot);
+
+      const people = [];
+      for (const bus of state.buses) {
+        const n = 2 + (Math.random() < 0.45 ? 1 : 0);
+        bus.need = n;
+        let chairs = 0;
+        for (let i = 0; i < n; i++) {
+          let mob = makeMobility();
+          if (mob === "wheelchair") chairs += 1;
+          if (chairs > Math.ceil(n * 0.7) && mob === "wheelchair") mob = "walk";
+          if (i === 0 && n > 1 && !people.some(p => p.dest === bus.number && p.mobility === "wheelchair") && Math.random() < 0.5) {
+            mob = "wheelchair";
+          }
+          people.push(makePerson(bus.number, mob, names[ni++ % names.length]));
+        }
+      }
+      const nParents = (isCoop() ? 3 : 2) + (Math.random() < 0.55 ? 1 : 0);
+      for (let i = 0; i < nParents; i++) {
+        people.push(makePerson("parents", makeMobility(), names[ni++ % names.length]));
+      }
+      state.people = shuffle(people);
+      if (isCoop()) {
+        state.people.forEach((p, i) => { p.side = i % 2 ? "right" : "left"; });
+      } else {
+        state.people.forEach(p => { p.side = "left"; });
+      }
+      state.total = people.length;
+      state.spawnI = 0;
+      state.spawnT = 0.25;
+      if (isCoop()) spawnNext(geom);
+      state.bellT = 1.4;
+      const starters = shuffle(state.buses).slice(0, 1 + (Math.random() < 0.55 ? 1 : 0));
+      for (const b of starters) {
+        b.engineOn = true;
+        b.engineCool = 0;
+      }
+      placeGraham(geom);
+      syncHud();
+    }
+
+    function bayFor(geom, side) {
+      if (side === "right" && geom.bayR) return geom.bayR;
+      return geom.bayL || geom.bay;
+    }
+
+    function bayPoint(geom, index, waiting, side) {
+      const bay = bayFor(geom, side);
+      const n = Math.max(1, waiting);
+      const vertical = bay.h >= bay.w * 0.85;
+      if (!vertical) {
+        const gap = bay.w / (n + 1);
+        return { x: bay.x + gap * (index + 1), y: bay.y + bay.h * 0.82 };
+      }
+      const gap = bay.h / (n + 1);
+      return { x: bay.x + bay.w * 0.55, y: bay.y + bay.h - gap * (index + 1) };
+    }
+
+    function doorSpawn(geom, side) {
+      const bay = bayFor(geom, side);
+      const vertical = bay.h >= bay.w * 0.85;
+      if (!vertical) {
+        return { x: bay.x + bay.w * (0.35 + Math.random() * 0.3), y: bay.y + bay.h - 8 };
+      }
+      return { x: bay.x + bay.w * 0.55, y: Math.min(H - 70, bay.y + bay.h - 10) };
+    }
+
+    function waitingList(side) {
+      return state.people.filter(p =>
+        (p.state === "wait" || p.state === "exit") && (!side || (p.side || "left") === side)
+      );
+    }
+
+    function spawnOne(geom, side) {
+      const cap = isCoop() ? 5 : 6;
+      if (waitingList(side).length >= cap) return false;
+      const p = state.people.find(person =>
+        person.state === "queued" && (person.side || "left") === side
+      );
+      if (!p) return false;
+      const spawn = doorSpawn(geom, side);
+      p.x = spawn.x;
+      p.y = spawn.y;
+      p.state = "exit";
+      p.t = 0;
+      state.spawnI = (state.spawnI || 0) + 1;
+      const waiters = waitingList(side);
+      const slot = bayPoint(geom, waiters.length - 1, waiters.length, side);
+      p.tx = slot.x;
+      p.ty = slot.y;
+      return true;
+    }
+
+    function spawnNext(geom) {
+      if (isCoop()) {
+        spawnOne(geom, "left");
+        spawnOne(geom, "right");
+        return;
+      }
+      spawnOne(geom, "left");
+    }
+
+    function restackBay(geom) {
+      const sides = isCoop() ? ["left", "right"] : ["left"];
+      for (const side of sides) {
+        const wait = waitingList(side);
+        wait.forEach((p, i) => {
+          const slot = bayPoint(geom, i, wait.length, side);
+          p.tx = slot.x;
+          p.ty = slot.y;
+        });
+      }
+    }
+
+    function loadHigh() {
+      try {
+        const data = JSON.parse(localStorage.getItem(HS_KEY) || "{}");
+        return {
+          best: Number(data.best) || 0,
+          boarded: Number(data.boarded) || 0,
+          combo: Number(data.combo) || 1
+        };
+      } catch (err) {
+        return { best: 0, boarded: 0, combo: 1 };
+      }
+    }
+
+    function renderHigh() {
+      const hs = loadHigh();
+      document.getElementById("highBest").textContent = hs.best.toLocaleString("en-GB");
+      document.getElementById("highBoarded").textContent = String(hs.boarded);
+      document.getElementById("highCombo").textContent = "x" + hs.combo;
+    }
+
+    function saveHigh() {
+      const hs = loadHigh();
+      const prev = hs.best;
+      hs.best = Math.max(hs.best, state.score);
+      hs.boarded = Math.max(hs.boarded, state.boarded);
+      hs.combo = Math.max(hs.combo, state.bestCombo);
+      try { localStorage.setItem(HS_KEY, JSON.stringify(hs)); } catch (err) { /* ignore */ }
+      renderHigh();
+      return state.score > prev;
+    }
+
+    function renderPhones() {
+      const box = document.getElementById("phones");
+      box.innerHTML = "";
+      for (let i = 0; i < 3; i++) {
+        const d = document.createElement("div");
+        d.className = "phone-pip" + (i < state.calls ? " used" : "");
+        box.appendChild(d);
+      }
+    }
+
+    function syncHud() {
+      document.body.classList.toggle("coop", isCoop());
+      document.getElementById("scoreEl").textContent = state.score.toLocaleString("en-GB");
+      const scoreL = document.getElementById("scoreL");
+      const scoreR = document.getElementById("scoreR");
+      if (scoreL) scoreL.textContent = state.scores[0].toLocaleString("en-GB");
+      if (scoreR) scoreR.textContent = state.scores[1].toLocaleString("en-GB");
+      document.getElementById("boardEl").textContent = `${state.boarded}/${state.total}`;
+      document.getElementById("comboEl").textContent = "x" + state.combo;
+      document.getElementById("callEl").textContent = `${state.calls}/3`;
+      document.getElementById("timeEl").textContent = String(Math.max(0, Math.ceil(state.time)));
+      const duty = document.getElementById("dutyEl");
+      if (duty) {
+        if (isCoop()) {
+          duty.textContent = turnName() + "’S TURN";
+          duty.classList.toggle("turn-left", state.turn === 0);
+          duty.classList.toggle("turn-right", state.turn === 1);
+          duty.classList.toggle("turn-pulse", turnNudgeT > 0.8);
+        } else {
+          duty.textContent = "DUTY";
+          duty.classList.remove("turn-left", "turn-right", "turn-pulse");
+        }
+      }
+      renderPhones();
+      const held = heldPerson();
+      const hint = document.getElementById("hint");
+      if (held) {
+        const mood = waitMood(held);
+        const fed = mood > 0.45 ? " · getting upset" : "";
+        if (held.dest === "parents") {
+          hint.textContent = `${held.name} · goes with parents · drop on the CAR${fed}`;
+        } else {
+          const how = held.mobility === "wheelchair" ? "tail lift at the back" : "side door";
+          hint.textContent = `${held.name} · bus ${held.busNo} · ${how}${fed}`;
+        }
+      } else if (annoyedCount() >= 2) {
+        hint.textContent = "The queue is getting cross — tap Mr Harris’s window and he will tell them to wait.";
+      } else if ((state.graham && state.graham.beard > 0.55 && state.graham.tripT <= 0)) {
+        hint.textContent = "Graham’s beard is nearly at his toes — tap him and give it a snip!";
+      } else if (state.buses.some(b => b.engineOn)) {
+        hint.textContent = "A bus is idling — tap the driver’s window and tell them to switch it off.";
+      } else if (isCoop()) {
+        hint.textContent = `${turnName()}’s turn — drag from the ${turnSide()} queue only. One try, then swap.`;
+      } else if (easyHelp()) {
+        hint.textContent = "Easy: the right bus lights up. Drag pupils on, or tap Tim’s djembe.";
+      } else {
+        hint.textContent = "Hard: match the cards yourself. Long waits make pupils upset.";
+      }
+    }
+
+    function pop(text, x, y, color, big) {
+      state.pops.push({ text, x, y, color: color || "#f4d35e", t: 0, big: !!big });
+    }
+
+    function burst(x, y, color) {
+      for (let i = 0; i < 10; i++) {
+        state.bits.push({
+          x, y,
+          vx: rand(-90, 90),
+          vy: rand(-140, -20),
+          r: rand(2.5, 5.5),
+          life: rand(0.4, 0.8),
+          max: 0.8,
+          color: color || "#f4d35e"
+        });
+      }
+    }
+
+    function startGame() {
+      if (performance.now() < lockUntil) return;
+      audio.unlock();
+      resetGame();
+      paused = false;
+      pausedEl.classList.add("hidden");
+      callEl.classList.add("hidden");
+      mode = "play";
+      title.classList.add("hidden");
+      over.classList.add("hidden");
+      hud.hidden = false;
+      holds.clear();
+      hold = null;
+      audio.bell();
+      if (isCoop()) {
+        turnNudgeT = 1.6;
+        setTimeout(() => {
+          if (mode === "play") pop("LEFT’S TURN", W * 0.5, H * 0.22, "#ee2a35", true);
+        }, 500);
+      }
+      syncHud();
+    }
+
+    function setPaused(on) {
+      if (mode !== "play" || state.call) return;
+      paused = on;
+      pausedEl.classList.toggle("hidden", !paused);
+    }
+
+    function lockEndButtons() {
+      const again = document.getElementById("btnAgain");
+      const home = document.getElementById("btnHome");
+      again.disabled = true;
+      home.disabled = true;
+      const tick = () => {
+        const left = Math.ceil((lockUntil - performance.now()) / 1000);
+        if (left <= 0) {
+          again.disabled = false;
+          home.disabled = false;
+          again.textContent = "ANOTHER RUN";
+          return;
+        }
+        again.textContent = "WAIT " + left;
+        requestAnimationFrame(tick);
+      };
+      again.textContent = "WAIT 5";
+      requestAnimationFrame(tick);
+    }
+
+    function endGame(reason) {
+      if (mode !== "play") return;
+      dropHold();
+      mode = "over";
+      paused = false;
+      state.call = null;
+      callEl.classList.add("hidden");
+      pausedEl.classList.add("hidden");
+      hud.hidden = true;
+      lockUntil = performance.now() + 5000;
+      lockEndButtons();
+      const clear = state.boarded >= state.total;
+      if (clear) {
+        const bonus = Math.round(state.time) * 8;
+        if (isCoop()) {
+          const half = Math.round(bonus / 2);
+          state.scores[0] += half;
+          state.scores[1] += bonus - half;
+          state.score = Math.max(state.scores[0], state.scores[1]);
+        } else {
+          state.score += bonus;
+        }
+      }
+      const record = saveHigh();
+      const soloStats = document.getElementById("overStatsSolo");
+      const coopStats = document.getElementById("overStatsCoop");
+      if (isCoop()) {
+        soloStats.classList.add("hidden");
+        coopStats.classList.remove("hidden");
+        document.getElementById("overLeft").textContent = state.scores[0].toLocaleString("en-GB");
+        document.getElementById("overRight").textContent = state.scores[1].toLocaleString("en-GB");
+        document.getElementById("overBoard2").textContent = `${state.boarded}/${state.total}`;
+        document.getElementById("overCalls2").textContent = String(state.calls);
+        const [l, r] = state.scores;
+        document.getElementById("overTitle").textContent = l === r
+          ? "Dead heat"
+          : l > r ? "Left wins!" : "Right wins!";
+        const leftPupils = state.total - state.boarded;
+        document.getElementById("overText").textContent = clear
+          ? `Bay’s clear. Left ${l.toLocaleString("en-GB")} · Right ${r.toLocaleString("en-GB")} · best combo x${state.bestCombo}.`
+          : `${leftPupils} still waiting. Left ${l.toLocaleString("en-GB")} · Right ${r.toLocaleString("en-GB")} · ${state.calls} call${state.calls === 1 ? "" : "s"}.`;
+      } else {
+        soloStats.classList.remove("hidden");
+        coopStats.classList.add("hidden");
+        document.getElementById("overScore").textContent = state.score.toLocaleString("en-GB");
+        document.getElementById("overBoard").textContent = `${state.boarded}/${state.total}`;
+        document.getElementById("overCalls").textContent = String(state.calls);
+        document.getElementById("overTitle").textContent = record
+          ? "New high score"
+          : clear ? "Bay’s clear!"
+          : reason === "calls" ? "The office phone melted"
+          : "Last bus is leaving";
+        const left = state.total - state.boarded;
+        document.getElementById("overText").textContent = clear
+          ? `Every pupil home — buses and parent pick-up. Combo x${state.bestCombo}, ${state.calls} parent call${state.calls === 1 ? "" : "s"}.`
+          : left
+            ? `${left} still in the bay. ${state.calls} angry call${state.calls === 1 ? "" : "s"} · best combo x${state.bestCombo}.`
+            : `Home time’s over. Best combo x${state.bestCombo}.`;
+      }
+      over.classList.remove("hidden");
+    }
+
+    function hangUp() {
+      if (!state.call) return;
+      audio.hang();
+      const melted = state.calls >= 3;
+      const passAfter = !!state.call.passAfter;
+      state.call = null;
+      callEl.classList.add("hidden");
+      ringTimer = 0;
+      if (melted) endGame("calls");
+      else if (passAfter) passTurn();
+    }
+
+    function parentCall(person, wrongNo) {
+      resetCombo();
+      state.calls += 1;
+      state.time = Math.max(0, state.time - 6);
+      shake = 10;
+      flash = 0.55;
+      flashColor = "238,42,53";
+      audio.no();
+      audio.ring();
+      const who = `${person.name}’s ${pick(PARENTS)}`;
+      const rant = pick(RANTS)(person.name, destOf(person), wrongNo);
+      state.call = { who, rant, person, passAfter: isCoop() };
+      document.getElementById("callWho").textContent = who.toUpperCase();
+      document.getElementById("callText").textContent = rant;
+      callEl.classList.remove("hidden");
+      syncHud();
+      pop("WRONG!", person.x, person.y - 30, "#ee2a35", true);
+    }
+
+    function parentWaitCall(person) {
+      resetCombo();
+      state.calls += 1;
+      state.time = Math.max(0, state.time - 4);
+      shake = 8;
+      flash = 0.4;
+      flashColor = "238,42,53";
+      audio.no();
+      audio.ring();
+      const who = `${person.name}’s ${pick(PARENTS)}`;
+      const rant = pick(WAIT_RANTS)(person.name, destOf(person));
+      state.call = { who, rant, person };
+      document.getElementById("callWho").textContent = who.toUpperCase();
+      document.getElementById("callText").textContent = rant;
+      callEl.classList.remove("hidden");
+      syncHud();
+      pop("FED UP!", person.x, person.y - 30, "#ee2a35", true);
+    }
+
+    function boardPerson(person, bus, via) {
+      person.state = via === "lift" ? "board-lift" : via === "car" ? "board-car" : "board-door";
+      person.bus = bus;
+      person.t = 0;
+      bus.got += 1;
+      if (via === "lift") {
+        bus.liftT = 0.01;
+        bus.liftHold = person;
+        audio.lift();
+      } else if (via === "car") {
+        bus.doorT = 0.01;
+        audio.ok();
+      } else {
+        bus.doorT = 0.01;
+        audio.door();
+      }
+      const base = via === "lift" ? 150 : via === "car" ? 130 : 100;
+      const pts = Math.round(base * (1 + (state.combo - 1) * 0.5));
+      awardScore(pts);
+      state.boarded += 1;
+      bumpCombo();
+      pop("+" + pts, person.x, person.y - 24, "#8fd46a", state.combo > 2);
+      if (via === "car") {
+        pop("IN YOU GET", person.x, person.y - 48, "#f4d35e", true);
+      } else if (bus.got >= bus.need) {
+        pop("LOADED", bus.x + bus.w * 0.5, bus.y - 8, "#f4d35e", true);
+        awardScore(200);
+      }
+      burst(person.x, person.y - 10, via === "lift" ? "#1a4799" : via === "car" ? "#ee2a35" : "#8fd46a");
+      if (via !== "car") audio.ok();
+      syncHud();
+      if (state.boarded >= state.total) {
+        setTimeout(() => { if (mode === "play") endGame("clear"); }, 650);
+      } else if (isCoop()) {
+        setTimeout(() => { if (mode === "play" && !state.call) passTurn(); }, 420);
+      }
+    }
+
+    function dropOnPickup(person) {
+      const car = state.pickup;
+      if (!car || car.phase !== "parked") {
+        person.state = "wait";
+        return;
+      }
+      if (person.dest !== "parents") {
+        parentCall(person, "the car");
+        person.state = "wait";
+        car.shake = 0.5;
+        return;
+      }
+      if (car.got >= 1 || state.people.some(p => p.bus === car && p.state === "board-car")) {
+        pop("WAIT!", person.x, person.y - 22, "#f4d35e", true);
+        person.state = "wait";
+        if (isCoop()) passTurn();
+        return;
+      }
+      boardPerson(person, car, "car");
+    }
+
+    function dropOnBus(person, bus, x, y) {
+      if (person.dest === "parents") {
+        parentCall(person, bus.number);
+        person.state = "wait";
+        bus.shake = 0.5;
+        return;
+      }
+      if (bus.number !== person.dest) {
+        parentCall(person, bus.number);
+        person.state = "wait";
+        bus.shake = 0.5;
+        return;
+      }
+      const onLift = hit(bus.lift, x, y, 18);
+      const onDoor = hit(bus.door, x, y, 18);
+      const rear = x > bus.x + bus.w * 0.68;
+      const chair = person.mobility === "wheelchair";
+      if (chair) {
+        if (onLift || (rear && !onDoor)) {
+          boardPerson(person, bus, "lift");
+          return;
+        }
+        pop("LIFT!", person.x, person.y - 22, "#f4d35e", true);
+        audio.no();
+        person.state = "wait";
+        if (isCoop()) passTurn();
+        return;
+      }
+      if (onDoor || (!rear && !onLift)) {
+        boardPerson(person, bus, "door");
+        return;
+      }
+      pop("DOOR!", person.x, person.y - 22, "#f4d35e", true);
+      audio.no();
+      person.state = "wait";
+      if (isCoop()) passTurn();
+    }
+
+    function busAt(x, y) {
+      const list = state.buses.slice().reverse();
+      for (const b of list) {
+        if (hit(b, x, y, 10) || hit(b.door, x, y, 12) || hit(b.lift, x, y, 12)) return b;
+      }
+      return null;
+    }
+
+    function pickupAt(x, y) {
+      const car = state.pickup;
+      if (!car || car.phase !== "parked") return null;
+      return hit(car, x, y, 12) ? car : null;
+    }
+
+    function parentPupilsWaiting() {
+      return state.people.filter(p => p.dest === "parents" && p.state !== "on" && p.state !== "board-car").length;
+    }
+
+    function waitMood(p) {
+      return clamp((p.waitT || 0) / 48, 0, 1);
+    }
+
+    function startCarLeave(car) {
+      if (!car || car.phase !== "parked") return;
+      car.phase = "leaving";
+      car.glow = 0;
+      audio.engine();
+      pop("OFF THEY GO", car.x + car.w * 0.5, car.y - 10, "#f4d35e", true);
+      awardScore(80);
+      syncHud();
+    }
+
+    function startNextCar(geom) {
+      const slot = parentSlotOf(geom);
+      const car = makeCar(slot);
+      car.phase = "arriving";
+      if (geom.coop) {
+        car.x = W + 30;
+        car.y = H + 20;
+      } else {
+        car.x = (slot ? slot.x : geom.park.x) - car.w - 40;
+        car.y = slot ? slot.y : geom.park.y;
+      }
+      state.pickup = car;
+      pop("NEXT CAR", Math.min(W - 80, car.x), Math.min(H - 40, car.y), "#8fd46a", true);
+    }
+
+    function windowAt(x, y) {
+      const list = state.buses.slice().reverse();
+      for (const b of list) {
+        if (hit(windowBox(b), x, y, 10)) return b;
+      }
+      return null;
+    }
+
+    function tellEngineOff(bus) {
+      if (!bus.engineOn) return;
+      bus.engineOn = false;
+      bus.engineCool = rand(16, 28);
+      bus.sayT = 1.6;
+      bus.say = "ENGINE OFF PLEASE!";
+      const pts = 150;
+      awardScore(pts);
+      bumpCombo();
+      pop("ENGINE OFF!", bus.x + bus.w * 0.5, bus.y - 12, "#8fd46a", true);
+      pop("+" + pts, bus.x + bus.w * 0.22, bus.y + bus.h * 0.12, "#f4d35e", true);
+      audio.engineOff();
+      burst(bus.x + bus.w * 0.18, bus.y + bus.h * 0.28, "#8fd46a");
+      syncHud();
+    }
+
+    function annoyedCount() {
+      return state.people.filter(p =>
+        (p.state === "wait" || p.state === "exit" || p.state === "hold") && waitMood(p) > 0.28
+      ).length;
+    }
+
+    function harrisHit(geom, x, y) {
+      const h = geom.harris;
+      return h && hit(h, x, y, 8);
+    }
+
+    function tapHarris() {
+      const box = getGeom().harris;
+      if (!box) return;
+      if ((state.harrisCool || 0) > 0) {
+        pop("ONE MOMENT", box.x + box.w * 0.5, box.y - 8, "#f4d35e", false);
+        return;
+      }
+      const upset = state.people.filter(p =>
+        (p.state === "wait" || p.state === "exit" || p.state === "hold") && waitMood(p) > 0.28
+      );
+      state.harrisSayT = 2.2;
+      if (!upset.length) {
+        pop("ALL CALM", box.x + box.w * 0.5, box.y - 8, "#8fd46a", false);
+        audio.ok();
+        state.harrisCool = 4;
+        return;
+      }
+      for (const p of upset) {
+        p.waitT = 0;
+        p.moodStage = 0;
+      }
+      const pts = 50 * upset.length;
+      awardScore(pts);
+      bumpCombo();
+      state.harrisCool = 12;
+      pop("BE PATIENT!", box.x + box.w * 0.5, box.y - 10, "#f4d35e", true);
+      pop("+" + pts, box.x + box.w * 0.5, box.y + box.h + 8, "#8fd46a", true);
+      audio.harris();
+      burst(box.x + box.w * 0.5, box.y + box.h * 0.5, "#f4d35e");
+      syncHud();
+    }
+
+    function timHit(geom, x, y) {
+      const t = geom.tim;
+      return t && x >= t.x && x <= t.x + t.w && y >= t.y && y <= t.y + t.h;
+    }
+
+    function tapDjembe() {
+      const tim = state.tim;
+      const step = tim.step;
+      const added = tim.pattern[step] === 0;
+      tim.pattern[step] = Math.min(2, tim.pattern[step] + 1);
+      tim.bounce = 1;
+      tim.flash = 1;
+      tim.arm = 1;
+      audio.djembe(tim.pattern[step] > 1);
+      const box = getGeom().tim;
+      pop(added ? "BEAT" : "BOOM", box.x + box.w * 0.55, box.y + 8, "#f4d35e", true);
+      burst(box.x + box.w * 0.62, box.y + box.h * 0.62, "#c47a4a");
+    }
+
+    function personAt(x, y) {
+      const live = state.people.filter(p => p.state === "wait" || p.state === "exit");
+      for (let i = live.length - 1; i >= 0; i--) {
+        const p = live[i];
+        const pad = isCoop() ? 28 : 18;
+        if (x >= p.x - p.w * 0.55 - pad && x <= p.x + p.w * 0.55 + pad &&
+            y >= p.y - p.h - pad && y <= p.y + pad) return p;
+      }
+      return null;
+    }
+
+    function grahamWaypoints(geom) {
+      const slots = busSlotsOf(geom);
+      const pts = [];
+      for (const s of slots) {
+        const left = s.col % 2 === 0;
+        pts.push({
+          x: clamp(s.x + (left ? -8 : s.w + 8), geom.park.x + 28, geom.park.x + geom.park.w - 28),
+          y: clamp(s.y + s.h * 0.82, geom.park.y + 40, geom.park.y + geom.park.h - 24)
+        });
+      }
+      if (geom.exit) {
+        pts.push({
+          x: geom.exit.x + geom.exit.w * 0.18,
+          y: geom.exit.y + geom.exit.h * 0.88
+        });
+      }
+      if (!pts.length) {
+        pts.push({ x: geom.park.x + geom.park.w * 0.5, y: geom.park.y + geom.park.h * 0.6 });
+      }
+      return pts;
+    }
+
+    function placeGraham(geom) {
+      const g = state.graham || (state.graham = blankGraham());
+      const pts = grahamWaypoints(geom);
+      const p = pts[0];
+      g.x = p.x;
+      g.y = p.y;
+      g.tx = p.x;
+      g.ty = p.y;
+      g.i = 0;
+      g.beard = 0.22;
+      g.tripT = 0;
+      g.snipT = 0;
+      g.sayT = 0;
+      const scale = clamp(geom.park.h / Math.max(2, geom.rows || 3) * 0.42, 88, 128);
+      g.h = scale;
+      g.w = scale * 0.58;
+    }
+
+    function grahamBeardReach(g) {
+      const chin = g.h * 0.28;
+      const toes = g.h * 0.98;
+      return chin + (toes - chin) * clamp(g.beard, 0, 1.15);
+    }
+
+    function grahamHit(x, y) {
+      const g = state.graham;
+      if (!g) return false;
+      const pad = 20;
+      return x >= g.x - g.w * 0.55 - pad && x <= g.x + g.w * 0.55 + pad &&
+        y >= g.y - g.h - pad && y <= g.y + pad;
+    }
+
+    function tapGraham() {
+      const g = state.graham;
+      if (!g || g.tripT > 0) return;
+      const was = g.beard;
+      g.beard = 0.12;
+      g.snipT = 1;
+      g.sayT = 1.4;
+      g.say = was > 0.7 ? "THAT WAS CLOSE" : "TA VERY MUCH";
+      const pts = Math.round(40 + was * 120);
+      awardScore(pts);
+      bumpCombo();
+      pop("SNIP!", g.x, g.y - g.h - 8, "#f4d35e", true);
+      pop("+" + pts, g.x, g.y - g.h + 16, "#8fd46a", true);
+      audio.snip();
+      for (let i = 0; i < 14; i++) {
+        state.bits.push({
+          x: g.x + rand(-12, 12),
+          y: g.y - g.h * 0.45 + rand(0, grahamBeardReach(g) * 0.5),
+          vx: rand(-70, 70),
+          vy: rand(-40, 30),
+          r: rand(2, 5),
+          life: rand(0.35, 0.7),
+          max: 0.7,
+          color: Math.random() < 0.5 ? "#4a2a14" : "#7a4a28"
+        });
+      }
+      syncHud();
+    }
+
+    function grahamTrip() {
+      const g = state.graham;
+      if (!g || g.tripT > 0) return;
+      g.tripT = 1.7;
+      g.beard = 1.12;
+      g.sayT = 1.8;
+      g.say = "WHOA — BEARD!";
+      resetCombo();
+      if (isCoop()) {
+        state.combos[0] = 1;
+        state.combos[1] = 1;
+      }
+      state.time = Math.max(0, state.time - 5);
+      shake = 8;
+      flash = 0.35;
+      flashColor = "238,42,53";
+      audio.trip();
+      pop("TRIP!", g.x, g.y - g.h - 10, "#ee2a35", true);
+      syncHud();
+    }
+
+    function updateGraham(dt, geom) {
+      const g = state.graham;
+      if (!g) return;
+      if (turnNudgeT > 0) turnNudgeT = Math.max(0, turnNudgeT - dt);
+      g.walk += dt * (g.tripT > 0 ? 2 : 7);
+      g.snipT = Math.max(0, g.snipT - dt);
+      g.sayT = Math.max(0, g.sayT - dt);
+      const scale = clamp(geom.park.h / Math.max(2, geom.rows || 3) * 0.42, 88, 128);
+      g.h = scale;
+      g.w = scale * 0.58;
+      if (g.tripT > 0) {
+        g.tripT -= dt;
+        if (g.tripT <= 0) {
+          g.beard = 0.16;
+          g.tripT = 0;
+          g.sayT = 1.2;
+          g.say = "RIGHT, BACK TO IT";
+        }
+        return;
+      }
+      g.beard += dt / 20;
+      if (g.beard >= 1) {
+        grahamTrip();
+        return;
+      }
+      const pts = grahamWaypoints(geom);
+      if (!pts.length) return;
+      g.i = g.i % pts.length;
+      const dest = pts[g.i];
+      g.tx = dest.x;
+      g.ty = dest.y;
+      const dx = dest.x - g.x;
+      const dy = dest.y - g.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const spd = 78 + (geom.rows === 2 ? 12 : 0);
+      const step = Math.min(dist, spd * dt);
+      g.x += (dx / dist) * step;
+      g.y += (dy / dist) * step;
+      if (Math.abs(dx) > 4) g.facing = dx > 0 ? 1 : -1;
+      if (dist < 10) g.i = (g.i + 1) % pts.length;
+    }
+
+    function dropHold(id) {
+      if (id == null) {
+        for (const h of holds.values()) {
+          if (h.person && h.person.state === "hold") h.person.state = "wait";
+        }
+        holds.clear();
+        if (hold && hold.person && hold.person.state === "hold") hold.person.state = "wait";
+        hold = null;
+        pointerId = null;
+        canvas.classList.remove("grabbing");
+        syncHud();
+        return;
+      }
+      const h = holds.get(id);
+      if (h && h.person && h.person.state === "hold") h.person.state = "wait";
+      holds.delete(id);
+      if (hold && pointerId === id) {
+        if (hold.person && hold.person.state === "hold") hold.person.state = "wait";
+        hold = null;
+        pointerId = null;
+      }
+      if (!holds.size && !hold) canvas.classList.remove("grabbing");
+      syncHud();
+    }
+
+    function pointFromClient(clientX, clientY) {
+      const r = canvas.getBoundingClientRect();
+      return { x: clientX - r.left, y: clientY - r.top };
+    }
+
+    function uiBlocks(el) {
+      return !!(el && el.closest && el.closest("button, .overlay, .phone"));
+    }
+
+    function alreadyHeld(person) {
+      if (!person) return false;
+      if (person.state === "hold") return true;
+      return [...holds.values()].some(h => h.person === person);
+    }
+
+    function beginDrag(id, clientX, clientY) {
+      if (mode !== "play" || paused || state.call) return false;
+      if (holds.has(id)) return true;
+      if (isCoop() && holds.size) {
+        if (turnNudgeT <= 0) {
+          turnNudgeT = 1.4;
+          pop(turnName() + "’S TURN", W * 0.5, H * 0.22, state.turn === 0 ? "#ee2a35" : "#1a4799", true);
+        }
+        return false;
+      }
+      const { x, y } = pointFromClient(clientX, clientY);
+      if (grahamHit(x, y)) return false;
+      const person = personAt(x, y);
+      if (!person || alreadyHeld(person)) return false;
+      if (isCoop() && (person.side || "left") !== turnSide()) {
+        if (turnNudgeT <= 0) {
+          turnNudgeT = 1.4;
+          pop(turnName() + " — " + turnSide().toUpperCase() + " QUEUE", W * 0.5, H * 0.22, state.turn === 0 ? "#ee2a35" : "#1a4799", true);
+        }
+        return false;
+      }
+      holds.set(id, { person, dx: person.x - x, dy: person.y - y });
+      person.state = "hold";
+      canvas.classList.add("grabbing");
+      audio.pickUp();
+      syncHud();
+      return true;
+    }
+
+    function moveDrag(id, clientX, clientY) {
+      const h = holds.get(id);
+      if (!h) return false;
+      const { x, y } = pointFromClient(clientX, clientY);
+      h.person.x = clamp(x + h.dx, 20, W - 20);
+      h.person.y = clamp(y + h.dy, 40, H - 10);
+      return true;
+    }
+
+    function endDrag(id) {
+      const h = holds.get(id);
+      if (!h) return false;
+      const p = h.person;
+      holds.delete(id);
+      if (!holds.size) canvas.classList.remove("grabbing");
+      if (p.state === "hold") {
+        if (pickupAt(p.x, p.y)) dropOnPickup(p);
+        else {
+          const bus = busAt(p.x, p.y);
+          if (bus) dropOnBus(p, bus, p.x, p.y);
+          else p.state = "wait";
+        }
+        restackBay(getGeom());
+      }
+      syncHud();
+      return true;
+    }
+
+    function tapAt(clientX, clientY) {
+      const { x, y } = pointFromClient(clientX, clientY);
+      if (alreadyHeld(personAt(x, y))) return true;
+      const idleBus = windowAt(x, y);
+      if (idleBus && idleBus.engineOn) {
+        tellEngineOff(idleBus);
+        return true;
+      }
+      const geom = getGeom();
+      if (harrisHit(geom, x, y)) {
+        tapHarris();
+        return true;
+      }
+      if (timHit(geom, x, y)) {
+        audio.unlock();
+        tapDjembe();
+        return true;
+      }
+      return false;
+    }
+
+    function onPointerDown(e) {
+      if (mode !== "play" || paused || state.call) return;
+      if (uiBlocks(e.target)) return;
+      audio.unlock();
+      const { x, y } = pointFromClient(e.clientX, e.clientY);
+      if (grahamHit(x, y)) {
+        tapGraham();
+        e.preventDefault();
+        return;
+      }
+      const id = "p" + e.pointerId;
+      if (beginDrag(id, e.clientX, e.clientY) || tapAt(e.clientX, e.clientY)) {
+        e.preventDefault();
+      }
+    }
+
+    function onPointerMove(e) {
+      if (moveDrag("p" + e.pointerId, e.clientX, e.clientY)) e.preventDefault();
+    }
+
+    function onPointerUp(e) {
+      if (endDrag("p" + e.pointerId)) e.preventDefault();
+    }
+
+    function onTouchStart(e) {
+      if (mode !== "play" || paused || state.call) return;
+      let handled = false;
+      for (const t of e.changedTouches) {
+        const hit = document.elementFromPoint(t.clientX, t.clientY) || e.target;
+        if (uiBlocks(hit)) continue;
+        audio.unlock();
+        const { x, y } = pointFromClient(t.clientX, t.clientY);
+        if (grahamHit(x, y)) {
+          tapGraham();
+          handled = true;
+          continue;
+        }
+        if (beginDrag("t" + t.identifier, t.clientX, t.clientY) || tapAt(t.clientX, t.clientY)) {
+          handled = true;
+        }
+      }
+      if (handled) e.preventDefault();
+    }
+
+    function onTouchMove(e) {
+      if (mode !== "play") return;
+      for (const t of e.changedTouches) {
+        moveDrag("t" + t.identifier, t.clientX, t.clientY);
+      }
+      e.preventDefault();
+    }
+
+    function onTouchEnd(e) {
+      for (const t of e.changedTouches) endDrag("t" + t.identifier);
+    }
+
+    window.addEventListener("pointerdown", onPointerDown, { passive: false, capture: true });
+    window.addEventListener("pointermove", onPointerMove, { passive: false, capture: true });
+    window.addEventListener("pointerup", onPointerUp, { passive: false, capture: true });
+    window.addEventListener("pointercancel", onPointerUp, { capture: true });
+    window.addEventListener("lostpointercapture", onPointerUp);
+
+    window.addEventListener("touchstart", onTouchStart, { passive: false, capture: true });
+    window.addEventListener("touchmove", onTouchMove, { passive: false, capture: true });
+    window.addEventListener("touchend", onTouchEnd, { passive: false, capture: true });
+    window.addEventListener("touchcancel", onTouchEnd, { passive: false, capture: true });
+
+    window.addEventListener("contextmenu", (e) => {
+      if (mode === "play") e.preventDefault();
+    });
+    window.addEventListener("selectstart", (e) => {
+      if (mode === "play") e.preventDefault();
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.code !== "Space" && e.key !== " ") return;
+      const el = e.target;
+      if (el && el.closest && el.closest("input, textarea, select, button")) return;
+      e.preventDefault();
+      if (state.call) hangUp();
+      else if (mode === "play") setPaused(!paused);
+    });
+
+    function update(dt) {
+      if (mode !== "play" || paused) return;
+      if (state.call) {
+        ringTimer += dt;
+        if (ringTimer > 1.05) {
+          ringTimer = 0;
+          audio.ring();
+        }
+        return;
+      }
+      state.time -= dt;
+      if (state.bellT > 0) state.bellT -= dt;
+      if (shake > 0) shake = Math.max(0, shake - dt * 18);
+      if (flash > 0) flash = Math.max(0, flash - dt * 1.6);
+      if (state.harrisCool > 0) state.harrisCool = Math.max(0, state.harrisCool - dt);
+      if (state.harrisSayT > 0) state.harrisSayT = Math.max(0, state.harrisSayT - dt);
+
+      const geom = getGeom();
+      busSlotsOf(geom).forEach((slot, i) => {
+        if (state.buses[i]) applyBusGeom(state.buses[i], slot);
+      });
+      if (state.pickup) applyPickupGeom(state.pickup, parentSlotOf(geom));
+      updateTim(dt);
+      updateGraham(dt, geom);
+
+      state.spawnT -= dt;
+      if (state.spawnT <= 0) {
+        spawnNext(geom);
+        state.spawnT = rand(0.55, 1.05);
+      }
+
+      const waiters = state.people.filter(p => p.state === "wait" || p.state === "exit");
+      const sides = isCoop() ? ["left", "right"] : [null];
+      for (const side of sides) {
+        const list = side ? waiters.filter(p => (p.side || "left") === side) : waiters;
+        list.forEach((p, i) => {
+          if (p.state === "hold") return;
+          const slot = bayPoint(geom, i, list.length, side || p.side);
+          p.tx = slot.x;
+          p.ty = slot.y;
+        });
+      }
+
+      for (const p of state.people) {
+        p.walk += dt * (p.mobility === "wheelchair" ? 6 : 9);
+        const size = personSize(p.mobility, geom);
+        p.w = size.w;
+        p.h = size.h;
+        if (p.state === "exit" || p.state === "wait") {
+          p.x += (p.tx - p.x) * Math.min(1, dt * 3.2);
+          p.y += (p.ty - p.y) * Math.min(1, dt * 3.2);
+          if (p.state === "exit" && Math.hypot(p.tx - p.x, p.ty - p.y) < 8) p.state = "wait";
+        }
+        if (p.state === "board-door") {
+          p.t += dt;
+          const bus = p.bus;
+          if (bus) {
+            bus.doorT = Math.min(1, p.t * 2);
+            p.x += (bus.door.x + bus.door.w * 0.45 - p.x) * Math.min(1, dt * 6);
+            p.y += (bus.door.y + bus.door.h * 0.7 - p.y) * Math.min(1, dt * 6);
+          }
+          if (p.t > 0.55) p.state = "on";
+        }
+        if (p.state === "board-lift") {
+          p.t += dt;
+          const bus = p.bus;
+          if (bus) {
+            bus.liftT = Math.min(1, p.t / 1.15);
+            const lx = bus.lift.x + bus.lift.w * 0.45;
+            const ly = bus.y + bus.h * (p.t < 0.45 ? 0.92 : 0.55);
+            p.x += (lx - p.x) * Math.min(1, dt * 5);
+            p.y += (ly - p.y) * Math.min(1, dt * 5);
+          }
+          if (p.t > 1.2) {
+            p.state = "on";
+            if (bus) bus.liftHold = null;
+          }
+        }
+        if (p.state === "board-car") {
+          p.t += dt;
+          const car = p.bus;
+          if (car) {
+            car.doorT = Math.min(1, p.t * 2);
+            p.x += (car.x + car.w * 0.48 - p.x) * Math.min(1, dt * 6);
+            p.y += (car.y + car.h * 0.58 - p.y) * Math.min(1, dt * 6);
+          }
+          if (p.t > 0.55) {
+            p.state = "on";
+            if (car) startCarLeave(car);
+          }
+        }
+        if (p.state === "wait" || p.state === "exit") {
+          p.waitT = (p.waitT || 0) + dt;
+          const mood = waitMood(p);
+          const stage = mood > 0.82 ? 3 : mood > 0.55 ? 2 : mood > 0.28 ? 1 : 0;
+          if (stage > (p.moodStage || 0)) {
+            p.moodStage = stage;
+            if (stage === 1) pop("HMM", p.x, p.y - 28, "#f4d35e", false);
+            if (stage === 2) pop("HURRY!", p.x, p.y - 28, "#ff8a3c", true);
+            if (stage === 3) pop("FED UP", p.x, p.y - 28, "#ee2a35", true);
+          }
+          if (mood > 0.45 && Math.random() < dt * 2.2) {
+            state.bits.push({
+              x: p.x + rand(-8, 8),
+              y: p.y - p.h * 0.85,
+              vx: rand(-12, 12),
+              vy: rand(-70, -30),
+              r: rand(3, 6),
+              life: rand(0.35, 0.6),
+              max: 0.6,
+              color: "rgba(220,220,230,0.85)"
+            });
+          }
+          if (p.waitT > 55 && !p.sulkCall && !state.call) {
+            p.sulkCall = true;
+            parentWaitCall(p);
+          }
+        }
+      }
+
+      for (const b of state.buses) {
+        if (b.doorT > 0 && !state.people.some(p => p.bus === b && p.state === "board-door")) {
+          b.doorT = Math.max(0, b.doorT - dt * 1.8);
+        }
+        if (b.liftT > 0 && !b.liftHold) b.liftT = Math.max(0, b.liftT - dt * 1.2);
+        if (b.shake > 0) b.shake = Math.max(0, b.shake - dt);
+        if (b.sayT > 0) b.sayT = Math.max(0, b.sayT - dt);
+        updateEngine(b, dt);
+        const held = heldMatching(p => p.dest === b.number);
+        const help = easyHelp() && held;
+        b.glow = help ? Math.min(1, b.glow + dt * 4) : Math.max(0, b.glow - dt * 3);
+      }
+      const idling = state.buses.filter(b => b.engineOn).length;
+      if (idling < 2) {
+        state.engineSpawn = (state.engineSpawn || rand(6, 12)) - dt;
+        if (state.engineSpawn <= 0) {
+          state.engineSpawn = rand(8, 16);
+          const ready = state.buses.filter(b => !b.engineOn && (b.engineCool || 0) <= 0);
+          if (ready.length) {
+            const b = pick(ready);
+            b.engineOn = true;
+            pop("IDLING", b.x + b.w * 0.5, b.y - 6, "#ff8a3c", false);
+          }
+        }
+      }
+      state.idleTick = (state.idleTick || 0) - dt;
+      if (idling && state.idleTick <= 0) {
+        state.idleTick = 0.16;
+        audio.idleTick();
+      }
+      if (state.pickup) {
+        const car = state.pickup;
+        if (car.doorT > 0 && !state.people.some(p => p.bus === car && p.state === "board-car")) {
+          car.doorT = Math.max(0, car.doorT - dt * 1.8);
+        }
+        if (car.shake > 0) car.shake = Math.max(0, car.shake - dt);
+        const held = heldMatching(p => p.dest === "parents");
+        const help = easyHelp() && held && car.phase === "parked";
+        car.glow = help ? Math.min(1, car.glow + dt * 4) : Math.max(0, car.glow - dt * 3);
+        updatePickup(dt, geom);
+      }
+
+      for (const bit of state.bits) {
+        bit.life -= dt;
+        bit.x += bit.vx * dt;
+        bit.y += bit.vy * dt;
+        bit.vy += (bit.grav != null ? bit.grav : 220) * dt;
+      }
+      state.bits = state.bits.filter(b => b.life > 0);
+      for (const p of state.pops) p.t += dt;
+      state.pops = state.pops.filter(p => p.t < 0.9);
+
+      if (state.time <= 0 && state.boarded < state.total) endGame("time");
+      hudT += dt;
+      if (hudT > 0.2) {
+        hudT = 0;
+        syncHud();
+      }
+    }
+
+    function updateEngine(bus, dt) {
+      if (!bus.engineOn) {
+        if (bus.engineCool > 0) bus.engineCool -= dt;
+        bus.engineT = 0;
+        return;
+      }
+      bus.engineT = (bus.engineT || 0) + dt;
+      bus.shake = Math.max(bus.shake, 0.28);
+      if (Math.random() < dt * 9) {
+        state.bits.push({
+          x: bus.x + bus.w * 0.84 + rand(-4, 6),
+          y: bus.y + bus.h * 0.58,
+          vx: rand(16, 55),
+          vy: rand(-55, -12),
+          r: rand(5, 12),
+          life: rand(0.45, 0.95),
+          max: 0.95,
+          grav: -22,
+          color: Math.random() < 0.35 ? "rgba(90,90,96,0.45)" : "rgba(170,170,178,0.7)"
+        });
+      }
+    }
+
+    function updatePickup(dt, geom) {
+      const car = state.pickup;
+      if (!car) return;
+      const slot = parentSlotOf(geom);
+      const homeX = slot ? slot.x : car.homeX;
+      const homeY = slot ? slot.y : car.homeY;
+      if (slot) {
+        car.homeX = homeX;
+        car.homeY = homeY;
+        car.w = slot.w;
+        car.h = slot.h;
+      }
+      if (car.phase === "parked") {
+        car.x = homeX;
+        car.y = homeY;
+        return;
+      }
+      if (car.phase === "leaving") {
+        const spd = Math.max(260, W * 0.42);
+        if (geom.coop) {
+          car.x += dt * spd;
+          car.y += dt * spd * 0.55;
+          if (car.x > W + car.w || car.y > H + car.h) {
+            if (parentPupilsWaiting() > 0) startNextCar(geom);
+            else car.phase = "gone";
+          }
+        } else {
+          car.y = homeY;
+          car.x += dt * spd;
+          if (car.x > W + car.w) {
+            if (parentPupilsWaiting() > 0) startNextCar(geom);
+            else car.phase = "gone";
+          }
+        }
+        return;
+      }
+      if (car.phase === "arriving") {
+        car.x += (homeX - car.x) * Math.min(1, dt * 3.4);
+        car.y += (homeY - car.y) * Math.min(1, dt * 3.4);
+        if (Math.hypot(homeX - car.x, homeY - car.y) < 6) {
+          car.x = homeX;
+          car.y = homeY;
+          car.phase = "parked";
+          audio.arrive();
+        }
+      }
+    }
+
+    function updateTim(dt) {
+      const tim = state.tim;
+      if (!tim) return;
+      tim.bounce = Math.max(0, tim.bounce - dt * 5);
+      tim.flash = Math.max(0, tim.flash - dt * 4);
+      tim.arm = Math.max(0, tim.arm - dt * 6);
+      tim.t += dt;
+      while (tim.t >= tim.tempo) {
+        tim.t -= tim.tempo;
+        tim.step = (tim.step + 1) % tim.pattern.length;
+        const beat = tim.pattern[tim.step];
+        if (beat) {
+          audio.djembe(beat > 1);
+          tim.bounce = 0.55 + beat * 0.2;
+          tim.arm = 1;
+        }
+      }
+    }
+
+    function drawSky() {
+      const g = ctx.createLinearGradient(0, 0, 0, H * 0.5);
+      g.addColorStop(0, "#7eb7e0");
+      g.addColorStop(1, "#cfe6f4");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    function drawSchool(geom) {
+      const s = geom.school;
+      const topBar = !!(geom.portrait || geom.coop);
+      ctx.fillStyle = "#c47a4a";
+      ctx.fillRect(s.x, s.y, s.w, s.h);
+      ctx.fillStyle = "rgba(90,40,20,0.12)";
+      const brick = 16;
+      for (let y = s.y; y < s.y + s.h; y += brick) {
+        ctx.fillRect(s.x, y, s.w, 1);
+      }
+      ctx.fillStyle = "#1a4799";
+      if (topBar) ctx.fillRect(s.x, s.y, s.w, Math.max(28, s.h * 0.22));
+      else ctx.fillRect(s.x, s.y, s.w, 46);
+      ctx.fillStyle = "#ee2a35";
+      if (topBar) ctx.fillRect(s.x, s.y + Math.max(28, s.h * 0.22) - 6, s.w, 6);
+      else ctx.fillRect(s.x, 40, s.w, 6);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.textAlign = "center";
+      if (!geom.coop) {
+        ctx.font = `900 ${Math.max(13, s.w * 0.075)}px Nunito`;
+        ctx.fillText("WILSON STUART", s.x + s.w / 2, topBar ? s.y + s.h * 0.16 : 30);
+      }
+
+      const doorW = topBar ? Math.min(90, s.w * 0.16) : Math.min(58, s.w * 0.34);
+      const doorH = topBar ? (geom.coop ? Math.min(68, s.h * 0.34) : s.h * 0.42) : Math.min(110, s.h * 0.22);
+      const doors = geom.coop && geom.bayL && geom.bayR
+        ? [
+            { x: geom.bayL.x + geom.bayL.w * 0.5 - doorW * 0.5, y: s.h - doorH },
+            { x: geom.bayR.x + geom.bayR.w * 0.5 - doorW * 0.5, y: s.h - doorH }
+          ]
+        : topBar
+        ? [{ x: s.w * 0.38 - doorW, y: s.h - doorH }, { x: s.w * 0.62, y: s.h - doorH }]
+        : [{ x: s.w - 10, y: s.h * 0.48, side: true }, { x: s.w - 10, y: s.h * 0.48 + doorH + 10, side: true }];
+      if (topBar) {
+        for (const d of doors) {
+          ctx.fillStyle = "#1a4799";
+          ctx.fillRect(d.x - 6, d.y - 8, doorW + 12, doorH + 8);
+          ctx.fillStyle = "#0f2c66";
+          ctx.fillRect(d.x, d.y, doorW * 0.48, doorH);
+          ctx.fillRect(d.x + doorW * 0.52, d.y, doorW * 0.48, doorH);
+          ctx.fillStyle = "#9ad4e8";
+          ctx.fillRect(d.x + 6, d.y + 10, doorW * 0.28, 16);
+          ctx.fillRect(d.x + doorW * 0.58, d.y + 10, doorW * 0.28, 16);
+        }
+      } else {
+        ctx.fillStyle = "#1a4799";
+        ctx.fillRect(s.w - doorW - 8, s.h * 0.42, doorW + 8, doorH * 2.15);
+        ctx.fillStyle = "#0f2c66";
+        ctx.fillRect(s.w - doorW, s.h * 0.44, doorW, doorH);
+        ctx.fillRect(s.w - doorW, s.h * 0.44 + doorH + 6, doorW, doorH);
+        ctx.fillStyle = "#9ad4e8";
+        ctx.fillRect(s.w - doorW + 8, s.h * 0.47, 18, 22);
+        ctx.fillRect(s.w - doorW + 8, s.h * 0.47 + doorH + 6, 18, 22);
+      }
+
+      ctx.fillStyle = "#f4d35e";
+      const bannerW = geom.coop ? Math.min(440, s.w * 0.42) : s.w * 0.76;
+      const bannerH = geom.coop ? 42 : (topBar ? 28 : 36);
+      const bannerX = geom.coop ? s.x + (s.w - bannerW) / 2 : s.x + s.w * 0.12;
+      let bannerY = topBar ? s.h * 0.28 : s.h * 0.18;
+      if (geom.coop) {
+        const faceTop = (geom.hudBottom || 0) + 8;
+        bannerY = Math.min(s.h - bannerH - 8, Math.max(faceTop, faceTop + 6));
+      }
+      roundRect(bannerX, bannerY, bannerW, bannerH, 8);
+      ctx.fill();
+      ctx.fillStyle = "#12244f";
+      ctx.font = `900 ${Math.max(12, geom.coop ? Math.min(26, bannerW * 0.065) : s.w * 0.07)}px Bungee, Nunito`;
+      ctx.textAlign = "center";
+      ctx.fillText(geom.coop ? "WILSON STUART" : "HOME TIME", s.x + s.w / 2, bannerY + bannerH * 0.7);
+
+      if (!topBar) {
+        ctx.fillStyle = "#9ad4e8";
+        roundRect(s.x + 16, s.h * 0.22, s.w * 0.38, 26, 4);
+        ctx.fill();
+      }
+    }
+
+    function drawHarris(geom) {
+      const box = geom.harris;
+      if (!box) return;
+      const glow = annoyedCount() >= 2 && (state.harrisCool || 0) <= 0;
+      const pulse = glow ? 0.4 + Math.abs(Math.sin(performance.now() / 220)) * 0.5 : 0;
+      ctx.save();
+      if (glow) {
+        ctx.fillStyle = `rgba(244,211,94,${0.16 + pulse * 0.28})`;
+        roundRect(box.x - 8, box.y - 10, box.w + 16, box.h + 18, 12);
+        ctx.fill();
+      }
+      ctx.fillStyle = "#1a4799";
+      roundRect(box.x, box.y, box.w, box.h, 8);
+      ctx.fill();
+      ctx.fillStyle = "#ee2a35";
+      ctx.fillRect(box.x, box.y, box.w, 6);
+      ctx.fillStyle = "#9ad4e8";
+      roundRect(box.x + 8, box.y + 18, box.w - 16, box.h - 36, 6);
+      ctx.fill();
+      ctx.fillStyle = "#0f2c66";
+      ctx.fillRect(box.x + box.w * 0.5 - 2, box.y + 18, 4, box.h - 36);
+
+      const hx = box.x + box.w * 0.5;
+      const hy = box.y + box.h * 0.46;
+      ctx.fillStyle = "#1a4799";
+      roundRect(hx - box.w * 0.16, hy + 4, box.w * 0.32, box.h * 0.28, 6);
+      ctx.fill();
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(hx - 5, hy + 4, 10, box.h * 0.16);
+      ctx.fillStyle = "#ee2a35";
+      ctx.fillRect(hx - 3, hy + 8, 6, box.h * 0.14);
+
+      ctx.fillStyle = "#f0c2a0";
+      ctx.beginPath();
+      ctx.ellipse(hx, hy - 2, Math.max(10, box.w * 0.12), Math.max(11, box.h * 0.16), 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.45)";
+      ctx.beginPath();
+      ctx.ellipse(hx - 6, hy - 10, 5, 3, -0.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#2a1d12";
+      ctx.beginPath();
+      ctx.arc(hx - 5, hy - 2, 2.2, 0, Math.PI * 2);
+      ctx.arc(hx + 5, hy - 2, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#2a1d12";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(hx, hy + 6, 4, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+
+      ctx.fillStyle = "#f4d35e";
+      roundRect(box.x + 6, box.y + box.h - 16, box.w - 12, 14, 4);
+      ctx.fill();
+      ctx.fillStyle = "#12244f";
+      ctx.font = `900 ${Math.max(8, box.w * 0.1)}px Nunito`;
+      ctx.textAlign = "center";
+      ctx.fillText("MR HARRIS", hx, box.y + box.h - 5);
+
+      if (glow) {
+        ctx.fillStyle = "#ee2a35";
+        ctx.font = `900 ${Math.max(9, box.w * 0.11)}px Nunito`;
+        ctx.fillText("TAP", hx, box.y + 16);
+      }
+
+      if ((state.harrisSayT || 0) > 0) {
+        ctx.globalAlpha = clamp(state.harrisSayT / 0.3, 0, 1);
+        ctx.fillStyle = "#fff";
+        roundRect(box.x - 4, box.y - 34, box.w + 8, 28, 8);
+        ctx.fill();
+        ctx.strokeStyle = "#12244f";
+        ctx.lineWidth = 2;
+        roundRect(box.x - 4, box.y - 34, box.w + 8, 28, 8);
+        ctx.stroke();
+        ctx.fillStyle = "#12244f";
+        ctx.font = `900 ${Math.max(9, box.w * 0.11)}px Nunito`;
+        ctx.fillText("BE PATIENT PLEASE", hx, box.y - 14);
+        ctx.globalAlpha = 1;
+      }
+      ctx.restore();
+    }
+
+    function drawYard(geom) {
+      ctx.fillStyle = "#4a5160";
+      ctx.fillRect(geom.park.x - 6, geom.park.y - 8, geom.park.w + 12, geom.park.h + 16);
+      ctx.fillStyle = "#3d4450";
+      ctx.fillRect(geom.park.x, geom.park.y, geom.park.w, geom.park.h);
+      ctx.strokeStyle = "rgba(244,211,94,0.35)";
+      ctx.lineWidth = 3;
+      ctx.setLineDash([10, 10]);
+      const rows = geom.rows || 3;
+      const topPad = geom.topPad || 0;
+      for (let r = 1; r < rows; r++) {
+        const y = geom.park.y + topPad + ((geom.park.h - topPad) / rows) * r;
+        ctx.beginPath();
+        ctx.moveTo(geom.park.x + 8, y);
+        ctx.lineTo(geom.park.x + geom.park.w - 8, y);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      const bays = geom.bayR ? [geom.bayL, geom.bayR] : [geom.bay];
+      bays.forEach((bay, i) => {
+        if (!bay) return;
+        ctx.fillStyle = "rgba(244,211,94,0.16)";
+        roundRect(bay.x, bay.y, bay.w, bay.h, 12);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(244,211,94,0.7)";
+        ctx.lineWidth = 3;
+        ctx.setLineDash([6, 6]);
+        roundRect(bay.x, bay.y, bay.w, bay.h, 12);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = "rgba(255,255,255,0.8)";
+        ctx.font = `900 ${Math.max(10, Math.min(bay.w, bay.h) * 0.1)}px Nunito`;
+        ctx.textAlign = "center";
+        const label = geom.coop ? (i === 0 ? "LEFT QUEUE" : "RIGHT QUEUE") : "WAITING BAY";
+        ctx.save();
+        if (geom.coop && bay.h > bay.w * 1.2) {
+          ctx.translate(bay.x + bay.w / 2, bay.y + 22);
+          ctx.fillText(label, 0, 0);
+        } else {
+          ctx.fillText(label, bay.x + bay.w / 2, bay.y + 16);
+        }
+        ctx.restore();
+      });
+      if (geom.exit) {
+        const ex = geom.exit;
+        ctx.fillStyle = "rgba(238,42,53,0.18)";
+        roundRect(ex.x - 6, ex.y - 6, ex.w + 12, ex.h + 12, 12);
+        ctx.fill();
+        ctx.strokeStyle = "#ee2a35";
+        ctx.lineWidth = 3;
+        ctx.setLineDash([8, 6]);
+        roundRect(ex.x, ex.y, ex.w, ex.h, 10);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = "#fff";
+        ctx.font = `900 ${Math.max(11, ex.w * 0.16)}px Bungee, Nunito`;
+        ctx.textAlign = "center";
+        ctx.fillText("EXIT", ex.x + ex.w * 0.5, ex.y + ex.h * 0.34);
+        ctx.font = `800 ${Math.max(9, ex.w * 0.12)}px Nunito`;
+        ctx.fillText("PARENTS", ex.x + ex.w * 0.5, ex.y + ex.h * 0.5);
+        ctx.strokeStyle = "#ee2a35";
+        ctx.fillStyle = "#ee2a35";
+        ctx.lineWidth = 5;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        const ax = ex.x + ex.w * 0.32;
+        const ay = ex.y + ex.h * 0.62;
+        const bx = ex.x + ex.w * 0.78;
+        const by = ex.y + ex.h * 0.88;
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        ctx.lineTo(bx, by);
+        ctx.moveTo(bx - 14, by - 2);
+        ctx.lineTo(bx, by);
+        ctx.lineTo(bx - 2, by - 14);
+        ctx.stroke();
+      }
+      ctx.fillStyle = "rgba(255,255,255,0.55)";
+      ctx.font = `900 ${Math.max(11, geom.park.w * 0.018)}px Nunito`;
+      ctx.textAlign = "left";
+      ctx.fillText(geom.coop ? "2 PLAYERS  ·  AFJ" : (rowCount === 2 ? "AFJ  ·  2 ROWS" : "AFJ  ·  300s + 500"), geom.park.x + 8, geom.park.y + 14);
+    }
+
+    function drawBus(bus) {
+      const jx = bus.shake > 0 ? Math.sin(bus.shake * 40) * 4 : 0;
+      ctx.save();
+      ctx.translate(jx, 0);
+      if (bus.glow > 0) {
+        ctx.fillStyle = `rgba(244,211,94,${0.18 + bus.glow * 0.22})`;
+        roundRect(bus.x - 8, bus.y - 10, bus.w + 16, bus.h + 18, 16);
+        ctx.fill();
+      }
+
+      const x = bus.x, y = bus.y, w = bus.w, h = bus.h;
+      if (bus.engineOn) {
+        ctx.fillStyle = `rgba(255,138,60,${0.12 + Math.abs(Math.sin((bus.engineT || 0) * 6)) * 0.16})`;
+        roundRect(x - 6, y - 8, w + 12, h + 14, 14);
+        ctx.fill();
+      }
+      ctx.fillStyle = "rgba(0,0,0,0.22)";
+      ctx.beginPath();
+      ctx.ellipse(x + w * 0.5, y + h * 0.92, w * 0.42, h * 0.08, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#eef2f5";
+      roundRect(x, y + h * 0.12, w * 0.82, h * 0.68, 14);
+      ctx.fill();
+      ctx.fillStyle = "#0b5f63";
+      ctx.fillRect(x, y + h * 0.46, w * 0.82, h * 0.12);
+      ctx.fillStyle = bus.number === BUS_500 ? "#ee2a35" : "#f4d35e";
+      ctx.fillRect(x, y + h * 0.56, w * 0.82, 5);
+
+      ctx.fillStyle = "#9ad4e8";
+      roundRect(x + w * 0.06, y + h * 0.18, w * 0.18, h * 0.24, 6);
+      ctx.fill();
+      roundRect(x + w * 0.28, y + h * 0.18, w * 0.16, h * 0.24, 6);
+      ctx.fill();
+      roundRect(x + w * 0.48, y + h * 0.18, w * 0.28, h * 0.24, 6);
+      ctx.fill();
+
+      ctx.fillStyle = "#12244f";
+      ctx.font = `900 ${Math.max(10, h * 0.12)}px Bungee, Nunito`;
+      ctx.textAlign = "center";
+      ctx.fillText("AFJ", x + w * 0.62, y + h * 0.545);
+
+      ctx.fillStyle = "#f4d35e";
+      roundRect(x + w * 0.30, y - 8, w * 0.32, Math.max(22, h * 0.18), 8);
+      ctx.fill();
+      ctx.strokeStyle = "#12244f";
+      ctx.lineWidth = 3;
+      roundRect(x + w * 0.30, y - 8, w * 0.32, Math.max(22, h * 0.18), 8);
+      ctx.stroke();
+      ctx.fillStyle = "#12244f";
+      ctx.font = `900 ${Math.max(13, h * 0.15)}px Bungee, Nunito`;
+      ctx.fillText(String(bus.number), x + w * 0.46, y + Math.max(10, h * 0.08));
+
+      ctx.fillStyle = "#f4d35e";
+      roundRect(x + w * 0.07, y + h * 0.20, w * 0.16, h * 0.20, 6);
+      ctx.fill();
+      ctx.fillStyle = "#12244f";
+      ctx.font = `900 ${Math.max(11, h * 0.13)}px Bungee, Nunito`;
+      ctx.fillText(String(bus.number), x + w * 0.15, y + h * 0.36);
+
+      ctx.fillStyle = "#f0c2a0";
+      ctx.beginPath();
+      ctx.arc(x + w * 0.22, y + h * 0.32, Math.max(5, h * 0.055), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#f4d35e";
+      roundRect(x + w * 0.18, y + h * 0.36, w * 0.08, h * 0.08, 3);
+      ctx.fill();
+
+      if (bus.engineOn) {
+        const win = windowBox(bus);
+        const pulse = 0.45 + Math.abs(Math.sin((bus.engineT || 0) * 8)) * 0.55;
+        ctx.strokeStyle = `rgba(238,42,53,${pulse})`;
+        ctx.lineWidth = 4;
+        roundRect(win.x, win.y, win.w, win.h, 8);
+        ctx.stroke();
+        ctx.fillStyle = "#ee2a35";
+        roundRect(win.x - 2, win.y - 16, win.w + 4, 16, 6);
+        ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.font = `900 ${Math.max(8, h * 0.1)}px Nunito`;
+        ctx.textAlign = "center";
+        ctx.fillText("TAP", win.x + win.w * 0.5, win.y - 4);
+      }
+
+      if (bus.sayT > 0) {
+        ctx.globalAlpha = clamp(bus.sayT / 0.3, 0, 1);
+        ctx.fillStyle = "#fff";
+        roundRect(x + w * 0.02, y - 36, w * 0.72, 26, 10);
+        ctx.fill();
+        ctx.strokeStyle = "#12244f";
+        ctx.lineWidth = 2;
+        roundRect(x + w * 0.02, y - 36, w * 0.72, 26, 10);
+        ctx.stroke();
+        ctx.fillStyle = "#12244f";
+        ctx.font = `900 ${Math.max(9, h * 0.1)}px Nunito`;
+        ctx.textAlign = "center";
+        ctx.fillText(bus.say || "ENGINE OFF PLEASE!", x + w * 0.38, y - 18);
+        ctx.globalAlpha = 1;
+      }
+
+      const held = heldMatching(p => p.dest === bus.number);
+      const mine = !!(easyHelp() && held);
+      const wantLift = mine && held.mobility === "wheelchair";
+      const wantDoor = mine && held.mobility !== "wheelchair";
+
+      const open = bus.doorT;
+      ctx.fillStyle = wantDoor ? "#2e8b3a" : "#1a4799";
+      roundRect(bus.door.x, bus.door.y, bus.door.w * (1 - open * 0.55), bus.door.h * 0.85, 6);
+      ctx.fill();
+      ctx.fillStyle = "#9ad4e8";
+      roundRect(bus.door.x + 6, bus.door.y + 8, bus.door.w * 0.35, bus.door.h * 0.28, 4);
+      ctx.fill();
+      ctx.fillStyle = "#fff";
+      ctx.font = `900 ${Math.max(9, h * 0.11)}px Nunito`;
+      ctx.fillText("DOOR", bus.door.x + bus.door.w * 0.42, bus.door.y + bus.door.h * (getGeom().rows === 2 ? 0.38 : 0.72));
+      if (wantDoor) {
+        ctx.strokeStyle = "#8fd46a";
+        ctx.lineWidth = 5;
+        roundRect(bus.door.x - 5, bus.door.y - 5, bus.door.w + 10, bus.door.h + 6, 8);
+        ctx.stroke();
+      }
+
+      const liftY = bus.y + bus.h * (0.22 + bus.liftT * 0.42);
+      ctx.fillStyle = wantLift ? "#8fd46a" : "#c8ccd2";
+      roundRect(bus.lift.x, liftY, bus.lift.w * 0.85, bus.h * 0.16, 4);
+      ctx.fill();
+      ctx.fillStyle = "#12244f";
+      for (let i = 0; i < 4; i++) {
+        ctx.fillRect(bus.lift.x + 4 + i * 8, liftY + 3, 5, bus.h * 0.05);
+      }
+      ctx.strokeStyle = "#8a9098";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(bus.x + bus.w * 0.82, bus.y + bus.h * 0.22);
+      ctx.lineTo(bus.lift.x + 6, liftY);
+      ctx.stroke();
+      ctx.fillStyle = wantLift ? "#8fd46a" : "#1a4799";
+      ctx.font = `900 ${Math.max(9, h * 0.10)}px Nunito`;
+      ctx.fillText("LIFT", bus.lift.x + bus.lift.w * 0.4, bus.y + bus.h * 0.18);
+      if (wantLift) {
+        ctx.strokeStyle = "#8fd46a";
+        ctx.lineWidth = 5;
+        roundRect(bus.lift.x - 4, bus.y + bus.h * 0.08, bus.lift.w + 6, bus.h * 0.78, 8);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = "#1a1a1a";
+      ctx.beginPath();
+      ctx.arc(x + w * 0.18, y + h * 0.82, h * 0.11, 0, Math.PI * 2);
+      ctx.arc(x + w * 0.68, y + h * 0.82, h * 0.11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#ee2a35";
+      ctx.beginPath();
+      ctx.arc(x + w * 0.18, y + h * 0.82, h * 0.05, 0, Math.PI * 2);
+      ctx.arc(x + w * 0.68, y + h * 0.82, h * 0.05, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (bus.got >= bus.need) {
+        const twoRow = getGeom().rows === 2;
+        const bx = twoRow ? x + w * 0.70 : x + w * 0.34;
+        const by = twoRow ? y - 6 : y + h * 0.62;
+        const bw = twoRow ? w * 0.26 : w * 0.28;
+        ctx.fillStyle = "#2e8b3a";
+        roundRect(bx, by, bw, 16, 8);
+        ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.font = `900 ${Math.max(10, h * 0.11)}px Nunito`;
+        ctx.fillText("LOADED", bx + bw * 0.5, by + 12);
+      } else {
+        const twoRow = getGeom().rows === 2;
+        const bx = twoRow ? x + w * 0.70 : x + w * 0.38;
+        const by = twoRow ? y - 6 : y + h * 0.62;
+        const bw = twoRow ? w * 0.24 : w * 0.20;
+        ctx.fillStyle = "rgba(18,36,79,0.8)";
+        roundRect(bx, by, bw, 16, 8);
+        ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.font = `800 ${Math.max(10, h * 0.11)}px Nunito`;
+        ctx.fillText(`${bus.got}/${bus.need}`, bx + bw * 0.5, by + 12);
+      }
+      if (bus.engineOn) {
+        const twoRow = getGeom().rows === 2;
+        const bx = twoRow ? x + w * 0.70 : x + w * 0.58;
+        const by = twoRow ? y + 14 : y + h * 0.62;
+        const bw = twoRow ? w * 0.24 : w * 0.22;
+        ctx.fillStyle = "#ff8a3c";
+        roundRect(bx, by, bw, 16, 8);
+        ctx.fill();
+        ctx.fillStyle = "#12244f";
+        ctx.font = `900 ${Math.max(8, h * 0.09)}px Nunito`;
+        ctx.fillText("IDLE", bx + bw * 0.5, by + 12);
+      }
+      ctx.restore();
+    }
+
+    function drawPickup(car) {
+      if (!car || car.phase === "gone") return;
+      const jx = car.shake > 0 ? Math.sin(car.shake * 40) * 4 : 0;
+      ctx.save();
+      ctx.translate(jx, 0);
+      if (car.glow > 0) {
+        ctx.fillStyle = `rgba(238,42,53,${0.16 + car.glow * 0.28})`;
+        roundRect(car.x - 8, car.y - 10, car.w + 16, car.h + 18, 16);
+        ctx.fill();
+      }
+      const x = car.x, y = car.y, w = car.w, h = car.h;
+      ctx.fillStyle = "rgba(0,0,0,0.22)";
+      ctx.beginPath();
+      ctx.ellipse(x + w * 0.5, y + h * 0.92, w * 0.42, h * 0.08, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = car.color || "#1a4799";
+      roundRect(x + w * 0.06, y + h * 0.28, w * 0.78, h * 0.42, 12);
+      ctx.fill();
+      ctx.fillStyle = "#ee2a35";
+      ctx.fillRect(x + w * 0.06, y + h * 0.48, w * 0.78, 5);
+      ctx.fillStyle = "#0f2c66";
+      roundRect(x + w * 0.62, y + h * 0.18, w * 0.28, h * 0.38, 10);
+      ctx.fill();
+      ctx.fillStyle = "#9ad4e8";
+      roundRect(x + w * 0.18, y + h * 0.32, w * 0.18, h * 0.16, 5);
+      ctx.fill();
+      roundRect(x + w * 0.66, y + h * 0.24, w * 0.16, h * 0.18, 5);
+      ctx.fill();
+
+      ctx.fillStyle = "#f0c2a0";
+      ctx.beginPath();
+      ctx.arc(x + w * 0.74, y + h * 0.34, Math.max(5, h * 0.06), 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#f4d35e";
+      roundRect(x + w * 0.22, y - 6, w * 0.46, Math.max(24, h * 0.2), 8);
+      ctx.fill();
+      ctx.strokeStyle = "#12244f";
+      ctx.lineWidth = 3;
+      roundRect(x + w * 0.22, y - 6, w * 0.46, Math.max(24, h * 0.2), 8);
+      ctx.stroke();
+      ctx.fillStyle = "#12244f";
+      ctx.font = `900 ${Math.max(14, h * 0.16)}px Bungee, Nunito`;
+      ctx.textAlign = "center";
+      ctx.fillText("CAR", x + w * 0.45, y + Math.max(12, h * 0.1));
+
+      ctx.fillStyle = "#fff";
+      ctx.font = `900 ${Math.max(10, h * 0.11)}px Nunito`;
+      ctx.fillText(car.phase === "leaving" ? "OFF WE GO" : "PARENTS", x + w * 0.42, y + h * 0.62);
+
+      ctx.fillStyle = "#1a1a1a";
+      ctx.beginPath();
+      ctx.arc(x + w * 0.22, y + h * 0.78, h * 0.1, 0, Math.PI * 2);
+      ctx.arc(x + w * 0.68, y + h * 0.78, h * 0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#ee2a35";
+      ctx.beginPath();
+      ctx.arc(x + w * 0.22, y + h * 0.78, h * 0.045, 0, Math.PI * 2);
+      ctx.arc(x + w * 0.68, y + h * 0.78, h * 0.045, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (car.phase === "parked") {
+        ctx.fillStyle = "rgba(18,36,79,0.8)";
+        roundRect(x + w * 0.30, y + h * 0.66, w * 0.30, 16, 8);
+        ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.font = `800 ${Math.max(10, h * 0.11)}px Nunito`;
+        ctx.fillText("1 SEAT", x + w * 0.45, y + h * 0.66 + 12);
+      }
+      ctx.restore();
+    }
+
+    function drawTim(geom) {
+      const box = geom.tim;
+      if (!box) return;
+      const tim = state.tim;
+      const bounce = (tim.bounce || 0) * 6;
+      const arm = (tim.arm || 0);
+      const x = box.x;
+      const y = box.y;
+      const w = box.w;
+      const h = box.h;
+      ctx.save();
+      ctx.fillStyle = "rgba(0,0,0,0.16)";
+      ctx.beginPath();
+      ctx.ellipse(x + w * 0.5, y + h * 0.92, w * 0.34, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const shirtX = x + w * 0.26;
+      const shirtY = y + h * 0.28 - bounce * 0.2;
+      const shirtW = w * 0.38;
+      const shirtH = h * 0.38;
+      ctx.fillStyle = "#ee4b32";
+      roundRect(shirtX, shirtY, shirtW, shirtH, 10);
+      ctx.fill();
+      ctx.fillStyle = "#f4d35e";
+      const blooms = [
+        [0.22, 0.28], [0.62, 0.22], [0.48, 0.58], [0.18, 0.72], [0.78, 0.68]
+      ];
+      for (const [fx, fy] of blooms) {
+        const bx = shirtX + shirtW * fx;
+        const by = shirtY + shirtH * fy;
+        ctx.beginPath();
+        for (let p = 0; p < 5; p++) {
+          const a = (p / 5) * Math.PI * 2 - 0.3;
+          ctx.ellipse(bx + Math.cos(a) * 4.2, by + Math.sin(a) * 3.4, 3.1, 2.2, a, 0, Math.PI * 2);
+        }
+        ctx.fill();
+        ctx.fillStyle = "#2f8a3c";
+        ctx.beginPath();
+        ctx.ellipse(bx + 6, by + 3, 4.5, 2.2, 0.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#f4d35e";
+      }
+      ctx.fillStyle = "#fff8e0";
+      ctx.beginPath();
+      ctx.moveTo(shirtX + shirtW * 0.38, shirtY);
+      ctx.lineTo(shirtX + shirtW * 0.5, shirtY + shirtH * 0.22);
+      ctx.lineTo(shirtX + shirtW * 0.62, shirtY);
+      ctx.fill();
+
+      ctx.fillStyle = "#f0c2a0";
+      ctx.beginPath();
+      ctx.ellipse(x + w * 0.45, y + h * 0.22 - bounce * 0.25, w * 0.12, h * 0.12, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.45)";
+      ctx.beginPath();
+      ctx.ellipse(x + w * 0.41, y + h * 0.16 - bounce * 0.25, w * 0.045, h * 0.03, -0.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#2a1d12";
+      ctx.beginPath();
+      ctx.arc(x + w * 0.41, y + h * 0.22 - bounce * 0.25, 2.2, 0, Math.PI * 2);
+      ctx.arc(x + w * 0.49, y + h * 0.22 - bounce * 0.25, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      const drumX = x + w * 0.62;
+      const drumY = y + h * 0.58 - bounce;
+      const drumR = Math.max(16, h * 0.22);
+      ctx.fillStyle = tim.flash > 0 ? "#e8c48a" : "#c47a4a";
+      ctx.beginPath();
+      ctx.ellipse(drumX, drumY, drumR, drumR * 0.72, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#f3d7b0";
+      ctx.beginPath();
+      ctx.ellipse(drumX, drumY - drumR * 0.12, drumR * 0.78, drumR * 0.42, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#6a3a18";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(drumX, drumY - drumR * 0.12, drumR * 0.78, drumR * 0.42, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = "#8a5020";
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(drumX + Math.cos(a) * drumR * 0.55, drumY + Math.sin(a) * drumR * 0.38);
+        ctx.lineTo(drumX + Math.cos(a) * drumR * 0.92, drumY + Math.sin(a) * drumR * 0.62);
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = "#f0c2a0";
+      ctx.lineWidth = Math.max(5, w * 0.05);
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(x + w * 0.38, y + h * 0.4);
+      ctx.quadraticCurveTo(x + w * 0.22, y + h * 0.52, x + w * 0.34, y + h * 0.68);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x + w * 0.52, y + h * 0.4);
+      const hx = drumX - 4;
+      const hy = drumY - drumR * 0.35 - arm * 10;
+      ctx.quadraticCurveTo(x + w * 0.7, y + h * 0.38 - arm * 8, hx, hy);
+      ctx.stroke();
+      ctx.fillStyle = "#f0c2a0";
+      ctx.beginPath();
+      ctx.arc(hx, hy, 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#12244f";
+      ctx.font = `900 ${Math.max(9, w * 0.1)}px Nunito`;
+      ctx.textAlign = "center";
+      ctx.fillText("TAP", drumX, drumY + drumR * 0.18);
+
+      ctx.fillStyle = "#12244f";
+      ctx.font = `900 ${Math.max(10, w * 0.12)}px Nunito`;
+      ctx.fillText("TIM", x + w * 0.32, y + h * 0.9);
+
+      const steps = tim.pattern.length;
+      const dotW = Math.min(10, (w - 8) / steps - 2);
+      for (let i = 0; i < steps; i++) {
+        const dx = x + 6 + i * (dotW + 3);
+        const dy = y + 6;
+        ctx.fillStyle = i === tim.step ? "#ee2a35" : tim.pattern[i] ? "#f4d35e" : "rgba(255,255,255,0.45)";
+        ctx.beginPath();
+        ctx.arc(dx + dotW / 2, dy + 5, Math.max(3.5, dotW * 0.45), 0, Math.PI * 2);
+        ctx.fill();
+        if (tim.pattern[i] > 1) {
+          ctx.strokeStyle = "#12244f";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawGraham() {
+      const g = state.graham;
+      if (!g) return;
+      const trip = g.tripT > 0;
+      const bob = trip ? 0 : Math.sin(g.walk) * 3;
+      const beard = grahamBeardReach(g);
+      const chinY = -g.h * 0.72;
+      const beardEnd = chinY + beard;
+      ctx.save();
+      ctx.translate(g.x, g.y);
+      if (trip) {
+        const total = 1.7;
+        const down = 0.38;
+        const up = 0.4;
+        const elapsed = total - g.tripT;
+        let k = 1;
+        if (elapsed < down) {
+          const t = elapsed / down;
+          k = 1 - Math.pow(1 - t, 3);
+        } else if (g.tripT < up) {
+          const t = 1 - g.tripT / up;
+          k = 1 - t * t;
+        }
+        ctx.rotate(-Math.PI / 2 * k);
+      }
+      ctx.scale(g.facing < 0 ? -1 : 1, 1);
+
+      ctx.fillStyle = "rgba(0,0,0,0.18)";
+      ctx.beginPath();
+      ctx.ellipse(0, 4, g.w * 0.34, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#1a2a44";
+      roundRect(-g.w * 0.16, -g.h * 0.38, g.w * 0.32, g.h * 0.4, 8);
+      ctx.fill();
+      ctx.fillStyle = "#12244f";
+      roundRect(-g.w * 0.17, -g.h * 0.08, g.w * 0.15, g.h * 0.12, 4);
+      ctx.fill();
+      roundRect(g.w * 0.02, -g.h * 0.08, g.w * 0.15, g.h * 0.12, 4);
+      ctx.fill();
+      ctx.fillStyle = "#2a1a12";
+      roundRect(-g.w * 0.18, -8, g.w * 0.16, 10, 4);
+      ctx.fill();
+      roundRect(g.w * 0.02, -8, g.w * 0.16, 10, 4);
+      ctx.fill();
+
+      ctx.fillStyle = "#f4d35e";
+      roundRect(-g.w * 0.22, -g.h * 0.62 + bob * 0.2, g.w * 0.44, g.h * 0.32, 10);
+      ctx.fill();
+      ctx.fillStyle = "#12244f";
+      ctx.fillRect(-g.w * 0.22, -g.h * 0.48 + bob * 0.2, g.w * 0.44, 5);
+      ctx.fillRect(-g.w * 0.22, -g.h * 0.38 + bob * 0.2, g.w * 0.44, 4);
+      ctx.fillStyle = "#ee2a35";
+      roundRect(-g.w * 0.06, -g.h * 0.58 + bob * 0.2, g.w * 0.12, g.h * 0.16, 3);
+      ctx.fill();
+
+      const wave = Math.sin(g.walk * 1.4) * (trip ? 0 : 4);
+      ctx.fillStyle = "#5a3310";
+      ctx.beginPath();
+      ctx.moveTo(-g.w * 0.16, chinY + bob);
+      ctx.quadraticCurveTo(-g.w * 0.28 + wave, chinY + beard * 0.35, -g.w * 0.12, beardEnd);
+      ctx.quadraticCurveTo(0, beardEnd + 8 + (g.beard > 0.85 ? 10 : 0), g.w * 0.12, beardEnd);
+      ctx.quadraticCurveTo(g.w * 0.28 - wave, chinY + beard * 0.35, g.w * 0.16, chinY + bob);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#7a4a20";
+      ctx.beginPath();
+      ctx.moveTo(-g.w * 0.08, chinY + bob + 4);
+      ctx.quadraticCurveTo(-4, chinY + beard * 0.5, 0, beardEnd - 6);
+      ctx.quadraticCurveTo(6, chinY + beard * 0.5, g.w * 0.08, chinY + bob + 4);
+      ctx.fill();
+
+      ctx.fillStyle = "#f0c2a0";
+      ctx.beginPath();
+      ctx.ellipse(0, -g.h * 0.78 + bob, g.w * 0.16, g.h * 0.13, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#1a4799";
+      roundRect(-g.w * 0.2, -g.h * 0.96 + bob, g.w * 0.4, g.h * 0.1, 4);
+      ctx.fill();
+      ctx.fillStyle = "#ee2a35";
+      ctx.fillRect(-g.w * 0.2, -g.h * 0.88 + bob, g.w * 0.4, 3);
+      ctx.fillStyle = "#f4d35e";
+      roundRect(-g.w * 0.12, -g.h * 0.94 + bob, g.w * 0.24, g.h * 0.06, 3);
+      ctx.fill();
+      ctx.fillStyle = "#12244f";
+      ctx.font = `900 ${Math.max(7, g.w * 0.12)}px Nunito`;
+      ctx.textAlign = "center";
+      ctx.fillText("BAY", 0, -g.h * 0.895 + bob);
+
+      ctx.fillStyle = "#2a1d12";
+      ctx.beginPath();
+      ctx.arc(-g.w * 0.06, -g.h * 0.78 + bob, 2.2, 0, Math.PI * 2);
+      ctx.arc(g.w * 0.06, -g.h * 0.78 + bob, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (g.snipT > 0) {
+        ctx.strokeStyle = "#fff";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(g.w * 0.18, chinY + beard * 0.25);
+        ctx.lineTo(g.w * 0.42, chinY + beard * 0.08);
+        ctx.moveTo(g.w * 0.18, chinY + beard * 0.25);
+        ctx.lineTo(g.w * 0.4, chinY + beard * 0.42);
+        ctx.stroke();
+      }
+
+      ctx.scale(g.facing < 0 ? -1 : 1, 1);
+      ctx.fillStyle = "#12244f";
+      ctx.font = `900 ${Math.max(10, g.w * 0.2)}px Nunito`;
+      ctx.fillText("GRAHAM", 0, 16);
+
+      if (g.beard > 0.42 && !trip) {
+        const pulse = 0.45 + Math.abs(Math.sin(performance.now() / 200)) * 0.55;
+        ctx.fillStyle = `rgba(238,42,53,${pulse})`;
+        roundRect(-28, -g.h - 22, 56, 18, 8);
+        ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.font = `900 ${Math.max(9, g.w * 0.16)}px Nunito`;
+        ctx.fillText(g.beard > 0.8 ? "SNIP!" : "TAP", 0, -g.h - 9);
+      }
+
+      if (g.sayT > 0) {
+        ctx.globalAlpha = clamp(g.sayT / 0.3, 0, 1);
+        ctx.fillStyle = "#fff";
+        roundRect(-58, -g.h - 48, 116, 24, 8);
+        ctx.fill();
+        ctx.strokeStyle = "#12244f";
+        ctx.lineWidth = 2;
+        roundRect(-58, -g.h - 48, 116, 24, 8);
+        ctx.stroke();
+        ctx.fillStyle = "#12244f";
+        ctx.font = `900 ${Math.max(8, g.w * 0.14)}px Nunito`;
+        ctx.fillText(g.say || "TA VERY MUCH", 0, -g.h - 32);
+        ctx.globalAlpha = 1;
+      }
+      ctx.restore();
+    }
+
+    function drawHead(p, cx, top) {
+      const mood = waitMood(p);
+      ctx.fillStyle = mood > 0.5 ? "#e8a090" : "#f0c2a0";
+      ctx.beginPath();
+      ctx.ellipse(cx, top + p.h * 0.20, p.w * 0.24, p.h * 0.16, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = p.hair;
+      ctx.beginPath();
+      ctx.ellipse(cx, top + p.h * 0.12, p.w * 0.26, p.h * 0.12, 0, Math.PI, 0);
+      ctx.fill();
+      if (mood > 0.35) {
+        ctx.fillStyle = "rgba(238,42,53,0.28)";
+        ctx.beginPath();
+        ctx.ellipse(cx - p.w * 0.12, top + p.h * 0.24, p.w * 0.07, p.h * 0.04, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx + p.w * 0.12, top + p.h * 0.24, p.w * 0.07, p.h * 0.04, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = "#2a1d12";
+      ctx.beginPath();
+      ctx.arc(cx - p.w * 0.07, top + p.h * 0.20, 2.4, 0, Math.PI * 2);
+      ctx.arc(cx + p.w * 0.07, top + p.h * 0.20, 2.4, 0, Math.PI * 2);
+      ctx.fill();
+      if (mood > 0.2) {
+        ctx.strokeStyle = "#2a1d12";
+        ctx.lineWidth = 2;
+        ctx.lineCap = "round";
+        const tilt = 0.15 + mood * 0.35;
+        ctx.beginPath();
+        ctx.moveTo(cx - p.w * 0.14, top + p.h * 0.14);
+        ctx.lineTo(cx - p.w * 0.02, top + p.h * 0.16 + tilt * 4);
+        ctx.moveTo(cx + p.w * 0.14, top + p.h * 0.14);
+        ctx.lineTo(cx + p.w * 0.02, top + p.h * 0.16 + tilt * 4);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(cx, top + p.h * 0.30, Math.max(3, p.w * 0.08), Math.PI * 1.15, Math.PI * 1.85);
+        ctx.stroke();
+      }
+    }
+
+    function drawNumberCard(p, top) {
+      const parent = p.dest === "parents";
+      ctx.fillStyle = parent ? "#ee2a35" : "#f4d35e";
+      roundRect(-p.w * 0.5, top - 16, p.w, 20, 8);
+      ctx.fill();
+      ctx.strokeStyle = "#12244f";
+      ctx.lineWidth = 2;
+      roundRect(-p.w * 0.5, top - 16, p.w, 20, 8);
+      ctx.stroke();
+      ctx.fillStyle = parent ? "#fff" : "#12244f";
+      ctx.font = `900 ${Math.max(10, p.w * 0.26)}px Bungee, Nunito`;
+      ctx.textAlign = "center";
+      ctx.fillText(destLabel(p.dest), 0, top - 1);
+    }
+
+    function drawWheelchair(p, ground) {
+      const spin = p.walk * 0.8;
+      const wr = Math.max(8, p.h * 0.18);
+      const rearX = -p.w * 0.08;
+      const frontX = p.w * 0.34;
+      const seatY = ground - wr * 1.35;
+      const top = seatY - p.h * 0.42;
+      ctx.strokeStyle = "#1a4799";
+      ctx.lineWidth = Math.max(3, p.w * 0.08);
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(rearX, seatY);
+      ctx.lineTo(frontX, seatY + wr * 0.15);
+      ctx.lineTo(frontX, ground - wr * 0.38);
+      ctx.moveTo(rearX, seatY);
+      ctx.lineTo(rearX, ground - wr);
+      ctx.stroke();
+      ctx.strokeStyle = "#ee2a35";
+      ctx.lineWidth = Math.max(5, wr * 0.28);
+      ctx.beginPath();
+      ctx.arc(rearX, ground - wr, wr, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = "#1a4799";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(rearX, ground - wr);
+      ctx.lineTo(rearX + Math.cos(spin) * wr * 0.7, ground - wr + Math.sin(spin) * wr * 0.7);
+      ctx.stroke();
+      ctx.strokeStyle = "#ee2a35";
+      ctx.lineWidth = Math.max(3, wr * 0.18);
+      ctx.beginPath();
+      ctx.arc(frontX, ground - wr * 0.38, wr * 0.38, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = p.jumper;
+      roundRect(-p.w * 0.28, top + p.h * 0.28, p.w * 0.58, p.h * 0.34, 8);
+      ctx.fill();
+      drawHead(p, 0, top);
+      drawNumberCard(p, top);
+    }
+
+    function drawWalker(p, ground) {
+      const top = ground - p.h;
+      const step = Math.sin(p.walk) * 4;
+      const barX = p.w * 0.28;
+      ctx.strokeStyle = "#2a1d12";
+      ctx.lineWidth = Math.max(4, p.w * 0.10);
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(-p.w * 0.08, ground - p.h * 0.28);
+      ctx.lineTo(-p.w * 0.10, ground - 2 + step);
+      ctx.moveTo(p.w * 0.10, ground - p.h * 0.28);
+      ctx.lineTo(p.w * 0.14, ground - 2 - step);
+      ctx.stroke();
+      ctx.strokeStyle = "#5a6a88";
+      ctx.lineWidth = Math.max(3, p.w * 0.07);
+      ctx.beginPath();
+      ctx.moveTo(barX - 10, top + p.h * 0.38);
+      ctx.lineTo(barX - 10, ground - 4);
+      ctx.moveTo(barX + 12, top + p.h * 0.38);
+      ctx.lineTo(barX + 12, ground - 4);
+      ctx.moveTo(barX - 14, top + p.h * 0.40);
+      ctx.lineTo(barX + 16, top + p.h * 0.40);
+      ctx.stroke();
+      ctx.fillStyle = p.jumper;
+      roundRect(-p.w * 0.32, top + p.h * 0.30, p.w * 0.62, p.h * 0.40, 8);
+      ctx.fill();
+      drawHead(p, 0, top);
+      drawNumberCard(p, top);
+    }
+
+    function drawWalkerPupil(p, ground) {
+      const top = ground - p.h;
+      const leg = Math.sin(p.walk) * 7;
+      ctx.strokeStyle = "#2a1d12";
+      ctx.lineWidth = Math.max(4, p.w * 0.12);
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(-p.w * 0.12, ground - p.h * 0.28);
+      ctx.lineTo(-p.w * 0.18, ground - 2 + leg);
+      ctx.moveTo(p.w * 0.12, ground - p.h * 0.28);
+      ctx.lineTo(p.w * 0.18, ground - 2 - leg);
+      ctx.stroke();
+      ctx.fillStyle = p.jumper;
+      roundRect(-p.w * 0.42, top + p.h * 0.30, p.w * 0.84, p.h * 0.42, 8);
+      ctx.fill();
+      drawHead(p, 0, top);
+      drawNumberCard(p, top);
+    }
+
+    function drawPerson(p) {
+      if (p.state === "queued" || p.state === "on") return;
+      const mood = waitMood(p);
+      const stamp = p.state === "hold" ? 0 : Math.sin(p.walk * (1 + mood * 1.6)) * (p.mobility === "wheelchair" ? 1 : 3 + mood * 4);
+      const shakeX = mood > 0.6 && p.state !== "hold" ? Math.sin(p.walk * 8) * mood * 3 : 0;
+      const otherSide = isCoop() && mode === "play" && p.state !== "hold" && !p.state.startsWith("board") &&
+        (p.side || "left") !== turnSide();
+      ctx.save();
+      ctx.translate(p.x + stamp + shakeX, 0);
+      ctx.globalAlpha = p.state.startsWith("board") ? Math.max(0.2, 1 - p.t) : otherSide ? 0.38 : 1;
+      if (p.state === "hold") {
+        ctx.fillStyle = "rgba(255,255,255,0.28)";
+        ctx.beginPath();
+        ctx.ellipse(0, p.y + 6, p.w * 0.7, 10, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (p.mobility === "wheelchair") drawWheelchair(p, p.y);
+      else if (p.mobility === "walker") drawWalker(p, p.y);
+      else drawWalkerPupil(p, p.y);
+      ctx.restore();
+      ctx.globalAlpha = 1;
+      if (p.state === "wait" || p.state === "exit" || p.state === "hold") {
+        ctx.fillStyle = mood > 0.45 ? "rgba(238,42,53,0.9)" : "rgba(18,36,79,0.75)";
+        roundRect(p.x - 22, p.y + 6, 44, 16, 8);
+        ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.font = `800 ${Math.max(9, p.w * 0.22)}px Nunito`;
+        ctx.textAlign = "center";
+        ctx.fillText(mood > 0.7 ? p.name + "!" : p.name, p.x, p.y + 18);
+      }
+    }
+
+    function drawBell(geom) {
+      if (state.bellT <= 0) return;
+      const a = clamp(state.bellT / 1.4, 0, 1);
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.fillStyle = "#ee2a35";
+      ctx.font = `900 ${Math.max(28, W * 0.06)}px Bungee, Nunito`;
+      ctx.textAlign = "center";
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 8;
+      const y = (geom.portrait || geom.coop) ? geom.school.h + 48 : H * 0.22;
+      ctx.strokeText("HOME TIME!", W / 2, y);
+      ctx.fillText("HOME TIME!", W / 2, y);
+      ctx.restore();
+    }
+
+    function draw() {
+      const geom = getGeom();
+      ctx.save();
+      if (shake > 0.4) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+      drawSky();
+      drawYard(geom);
+      drawSchool(geom);
+      drawHarris(geom);
+      drawTim(geom);
+      busSlotsOf(geom).forEach((slot, i) => {
+        if (state.buses[i]) applyBusGeom(state.buses[i], slot);
+      });
+      if (state.pickup) applyPickupGeom(state.pickup, parentSlotOf(geom));
+      const buses = state.buses.slice().sort((a, b) => a.row - b.row || a.col - b.col);
+      for (const b of buses) drawBus(b);
+      drawPickup(state.pickup);
+
+      const folks = state.people
+        .filter(p => p.state !== "queued" && p.state !== "on" && p.state !== "hold")
+        .sort((a, b) => a.y - b.y);
+      for (const p of folks) drawPerson(p);
+      for (const h of holds.values()) {
+        if (h.person) drawPerson(h.person);
+      }
+      drawGraham();
+
+      for (const b of state.bits) {
+        ctx.globalAlpha = clamp(b.life / b.max, 0, 1);
+        ctx.fillStyle = b.color;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+      for (const p of state.pops) {
+        const a = p.t < 0.12 ? p.t / 0.12 : 1 - (p.t - 0.12) / 0.78;
+        ctx.globalAlpha = clamp(a, 0, 1);
+        ctx.fillStyle = p.color;
+        ctx.font = `900 ${p.big ? 26 : 18}px Bungee, Nunito`;
+        ctx.textAlign = "center";
+        ctx.strokeStyle = "#12244f";
+        ctx.lineWidth = 5;
+        ctx.strokeText(p.text, p.x, p.y - p.t * 46);
+        ctx.fillText(p.text, p.x, p.y - p.t * 46);
+        ctx.globalAlpha = 1;
+      }
+      drawBell(geom);
+      if (flash > 0) {
+        ctx.fillStyle = `rgba(${flashColor},${flash * 0.4})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+      ctx.restore();
+    }
+
+    function loop(t) {
+      const dt = Math.min(0.033, (t - last) / 1000 || 0.016);
+      last = t;
+      update(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+
+    document.getElementById("btnPlay").addEventListener("click", startGame);
+    document.getElementById("btnAgain").addEventListener("click", startGame);
+    document.getElementById("btnResume").addEventListener("click", () => setPaused(false));
+    document.getElementById("btnHang").addEventListener("click", hangUp);
+    document.getElementById("btnHome").addEventListener("click", () => {
+      if (performance.now() < lockUntil) return;
+      mode = "title";
+      paused = false;
+      state.call = null;
+      over.classList.add("hidden");
+      pausedEl.classList.add("hidden");
+      callEl.classList.add("hidden");
+      title.classList.remove("hidden");
+      hud.hidden = true;
+      renderHigh();
+    });
+
+    over.addEventListener("pointerdown", (e) => {
+      if (performance.now() < lockUntil) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
+
+    resetGame();
+    renderHigh();
+    wireDiff("diffTitle");
+    wireDiff("diffHud");
+    wireRows("rowsTitle");
+    wireRows("rowsHud");
+    wirePlay("playTitle");
+    wirePlay("playHud");
+    setDifficulty(difficulty);
+    setRows(rowCount);
+    setTwoPlayer(twoPlayer ? "2" : "1");
+  </script>
+</body>
+</html>

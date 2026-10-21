@@ -5,6 +5,11 @@ import { Status } from './Status';
 
 type AuthMode = 'signIn' | 'signUp';
 
+interface AuthPageProps {
+  reason?: string;
+  onCancel?: () => void;
+}
+
 const authErrorMessage = (code: string): string => {
   switch (code) {
     case 'auth/invalid-email':
@@ -24,7 +29,7 @@ const authErrorMessage = (code: string): string => {
   }
 };
 
-export const AuthPage: React.FC = () => {
+export const AuthPage: React.FC<AuthPageProps> = ({ reason, onCancel }) => {
   const { signIn, signUp } = useAuth();
   const { status, showError, showSuccess, hideStatus } = useStatus();
   const [mode, setMode] = useState<AuthMode>('signIn');
@@ -70,9 +75,11 @@ export const AuthPage: React.FC = () => {
       <div className="auth-card">
         <h1>Music Learner Profiles</h1>
         <p className="auth-subtitle">
-          {mode === 'signIn'
-            ? 'Sign in to access teacher sessions and tools.'
-            : 'Create an account to get started.'}
+          {reason
+            ? reason
+            : mode === 'signIn'
+              ? 'Sign in to access teacher data and cloud tools.'
+              : 'Create an account to get started.'}
         </p>
 
         <form className="auth-form" onSubmit={handleSubmit}>
@@ -153,6 +160,12 @@ export const AuthPage: React.FC = () => {
             ? 'Need an account? Create one'
             : 'Already have an account? Sign in'}
         </button>
+
+        {onCancel && (
+          <button type="button" className="auth-toggle" onClick={onCancel}>
+            ← Back to activities
+          </button>
+        )}
       </div>
 
       <Status message={status.message} type={status.type} />

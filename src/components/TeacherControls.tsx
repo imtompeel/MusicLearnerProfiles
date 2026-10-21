@@ -9,6 +9,7 @@ interface TeacherControlsProps {
   onClearAllData: () => void;
   onToggleClassSelection: () => void;
   isClassSelectionVisible: boolean;
+  onRequestSignIn?: () => void;
 }
 
 export const TeacherControls: React.FC<TeacherControlsProps> = ({
@@ -16,7 +17,8 @@ export const TeacherControls: React.FC<TeacherControlsProps> = ({
   sessionQuestions,
   onClearAllData,
   onToggleClassSelection,
-  isClassSelectionVisible
+  isClassSelectionVisible,
+  onRequestSignIn
 }) => {
   const { user, logOut } = useAuth();
   const [isFullScreen, setIsFullScreen] = useState(false);
@@ -61,6 +63,23 @@ export const TeacherControls: React.FC<TeacherControlsProps> = ({
   const toggleCollapse = () => {
     setIsCollapsed(!isCollapsed);
   };
+
+  if (!user) {
+    return (
+      <div className="teacher-controls teacher-controls--guest">
+        <div className="teacher-buttons">
+          <button className="btn-teacher" onClick={toggleFullScreen} type="button">
+            {isFullScreen ? '📱 Exit Full Screen' : '🖥️ Full Screen'}
+          </button>
+          {onRequestSignIn && (
+            <button className="btn-teacher" onClick={onRequestSignIn} type="button">
+              🔑 Sign in
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="teacher-controls">

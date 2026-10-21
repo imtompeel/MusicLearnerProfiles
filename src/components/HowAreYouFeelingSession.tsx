@@ -74,7 +74,7 @@ export const HowAreYouFeelingSession: React.FC<HowAreYouFeelingSessionProps> = (
       const t = setTimeout(() => { generateQRCode(); }, 0);
       return () => clearTimeout(t);
     }
-  }, [isLobby, sessionCode]);
+  }, [isLobby, sessionCode, tier]);
 
   // Subscribe to session changes to reflect participants' answers
   useEffect(() => {
@@ -353,7 +353,7 @@ export const HowAreYouFeelingSession: React.FC<HowAreYouFeelingSessionProps> = (
             This is what a student sees after scanning the QR code, using the live session code.
           </p>
           <div style={{ maxWidth: 500, marginTop: 12 }}>
-            <StudentFeelingSession sessionCodeOverride={sessionCode} />
+            <StudentFeelingSession sessionCodeOverride={sessionCode} tierOverride={tier} />
           </div>
         </div>
       )}

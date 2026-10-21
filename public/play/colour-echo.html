@@ -1,0 +1,1658 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Wilson Stuart — Colour Echo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ws-blue: #1a4799;
+      --ws-red: #ee2a35;
+      --custard: #f4d35e;
+      --ink: #12244f;
+      --cream: #ffffff;
+      --panel: rgba(18, 36, 79, 0.88);
+      --ok: #8fd46a;
+      --miss: #ee2a35;
+      /* Logic MIDI Interface pitch colours */
+      --c: #e53935;
+      --d: #fb8c00;
+      --e: #fdd835;
+      --f: #43a047;
+      --g: #29b6f6;
+      --a: #1a237e;
+      --b: #8e24aa;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html {
+      height: 100%;
+    }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      background: #0a1638;
+      color: var(--cream);
+      font-family: "Nunito", sans-serif;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body { min-height: 100%; height: 100%; }
+
+    .app {
+      height: 100%;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      position: relative;
+    }
+
+    .half {
+      display: grid;
+      grid-template-rows: auto auto minmax(0, 1fr) auto;
+      min-width: 0;
+      padding: 0.55rem 0.65rem 1.25rem;
+      position: relative;
+      transition: background 0.35s ease, filter 0.35s ease;
+    }
+
+    .half.left {
+      background:
+        radial-gradient(ellipse at 30% 20%, rgba(238, 42, 53, 0.22), transparent 55%),
+        linear-gradient(165deg, #1a2a5c 0%, #0d1a42 100%);
+    }
+
+    .half.right {
+      background:
+        radial-gradient(ellipse at 70% 20%, rgba(26, 71, 153, 0.35), transparent 55%),
+        linear-gradient(195deg, #1a2a5c 0%, #0d1a42 100%);
+    }
+
+    .half.active {
+      filter: none;
+    }
+
+    .half.wait {
+      filter: brightness(0.55) saturate(0.7);
+    }
+
+    .half.wait .pad {
+      pointer-events: none;
+    }
+
+    .half.composer.active {
+      box-shadow: inset 0 0 0 4px var(--custard);
+    }
+
+    .half.echo.active {
+      box-shadow: inset 0 0 0 4px var(--ok);
+    }
+
+    .half.jam.active {
+      box-shadow: inset 0 0 0 4px #ff7ad9;
+      animation: jamPulse 0.9s ease-in-out infinite alternate;
+    }
+
+    @keyframes jamPulse {
+      from { filter: brightness(1); }
+      to { filter: brightness(1.08); }
+    }
+
+    body.jamming .centre-hud .round-pill {
+      background: #ff7ad9;
+      color: #fff;
+      border-color: #fff;
+    }
+
+    .tempo-panel {
+      display: none;
+      pointer-events: auto;
+      margin-top: 0.35rem;
+      padding: 0.45rem 0.65rem 0.5rem;
+      background: var(--panel);
+      border: 3px solid #fff;
+      border-radius: 14px;
+      box-shadow: 3px 3px 0 rgba(0,0,0,0.25);
+      min-width: min(16rem, 72vw);
+      text-align: center;
+    }
+
+    body.jamming .tempo-panel { display: block; }
+
+    .tempo-panel label {
+      display: block;
+      font-size: 0.58rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      opacity: 0.75;
+      margin-bottom: 0.2rem;
+    }
+
+    .tempo-panel b {
+      font-family: "Bungee", sans-serif;
+      font-size: clamp(0.95rem, 2.4vw, 1.2rem);
+      color: var(--custard);
+      line-height: 1;
+    }
+
+    .tempo-panel input[type="range"] {
+      display: block;
+      width: 100%;
+      margin-top: 0.35rem;
+      accent-color: #ff7ad9;
+      cursor: pointer;
+    }
+
+    .who-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.4rem;
+      min-height: 2.4rem;
+    }
+
+    .who {
+      font-family: "Bungee", sans-serif;
+      font-size: clamp(0.85rem, 2.2vw, 1.25rem);
+      line-height: 1;
+      padding: 0.38rem 0.6rem;
+      border: 3px solid #fff;
+      border-radius: 12px;
+      background: var(--team, var(--ws-red));
+      color: #fff;
+    }
+
+    .half.right .who { background: var(--ws-blue); }
+
+    .score-chip {
+      min-width: 4.6rem;
+      padding: 0.28rem 0.5rem 0.32rem;
+      background: var(--panel);
+      border: 3px solid #fff;
+      border-radius: 12px;
+      box-shadow: 3px 3px 0 rgba(0,0,0,0.25);
+      text-align: center;
+    }
+
+    .score-chip span {
+      display: block;
+      font-size: 0.58rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      opacity: 0.75;
+    }
+
+    .score-chip b {
+      font-family: "Bungee", sans-serif;
+      font-size: clamp(1.1rem, 3vw, 1.7rem);
+      line-height: 1;
+      color: var(--custard);
+    }
+
+    .role-banner {
+      margin: 0.45rem 0 0.35rem;
+      padding: 0.4rem 0.55rem;
+      border-radius: 14px;
+      border: 3px solid #fff;
+      background: var(--panel);
+      text-align: center;
+      min-height: 3.1rem;
+      display: grid;
+      place-content: center;
+      gap: 0.12rem;
+    }
+
+    .role-banner strong {
+      font-family: "Bungee", sans-serif;
+      font-size: clamp(0.9rem, 2.4vw, 1.35rem);
+      letter-spacing: 0.02em;
+      color: var(--custard);
+    }
+
+    .role-banner em {
+      font-style: normal;
+      font-size: clamp(0.72rem, 1.6vw, 0.9rem);
+      opacity: 0.85;
+    }
+
+    .half.composer.active .role-banner {
+      background: rgba(244, 211, 94, 0.18);
+      border-color: var(--custard);
+    }
+
+    .half.echo.active .role-banner {
+      background: rgba(143, 212, 106, 0.16);
+      border-color: var(--ok);
+    }
+
+    .ribbon {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      align-content: flex-start;
+      justify-content: center;
+      min-height: 2.6rem;
+      max-height: 5.4rem;
+      overflow: hidden;
+      padding: 0.2rem 0 0.4rem;
+    }
+
+    .ribbon-dot {
+      width: 1.7rem;
+      height: 1.7rem;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.9);
+      box-shadow: inset 0 -2px 4px rgba(0,0,0,0.2);
+      flex-shrink: 0;
+      opacity: 0.95;
+      transition: transform 0.15s ease, opacity 0.2s ease, outline 0.15s ease;
+      display: grid;
+      place-items: center;
+      font-family: "Bungee", sans-serif;
+      font-size: 0.62rem;
+      line-height: 1;
+      color: #111;
+    }
+
+    .ribbon-dot[data-pitch="C"],
+    .ribbon-dot[data-pitch="F"],
+    .ribbon-dot[data-pitch="A"],
+    .ribbon-dot[data-pitch="B"] { color: #fff; }
+
+    .ribbon-dot.ghost {
+      background: transparent !important;
+      border-style: dashed;
+      opacity: 0.45;
+      color: transparent !important;
+    }
+
+    .ribbon-dot.hit {
+      outline: 2px solid var(--ok);
+      transform: scale(1.08);
+    }
+
+    .ribbon-dot.miss {
+      outline: 2px solid var(--miss);
+      opacity: 0.55;
+    }
+
+    .ribbon-dot.done {
+      opacity: 0.4;
+      transform: scale(0.9);
+    }
+
+    .ribbon-dot.next {
+      outline: 3px solid #fff;
+      transform: scale(1.18);
+      box-shadow:
+        inset 0 -2px 4px rgba(0,0,0,0.2),
+        0 0 0 3px rgba(143, 212, 106, 0.85);
+    }
+
+    .notation-label {
+      width: 100%;
+      text-align: center;
+      font-size: 0.62rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      opacity: 0.7;
+      margin-bottom: 0.15rem;
+      font-weight: 800;
+    }
+
+    .pad-wrap {
+      display: grid;
+      place-items: center;
+      min-height: 0;
+    }
+
+    .pad {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: clamp(0.35rem, 1.4vw, 0.7rem);
+      width: min(100%, 420px);
+      padding: 0.2rem;
+    }
+
+    .note {
+      appearance: none;
+      aspect-ratio: 1;
+      flex: 0 0 calc((100% - 3 * clamp(0.35rem, 1.4vw, 0.7rem)) / 4);
+      width: calc((100% - 3 * clamp(0.35rem, 1.4vw, 0.7rem)) / 4);
+      border: 0;
+      border-radius: 50%;
+      cursor: pointer;
+      color: #111;
+      font-family: "Bungee", sans-serif;
+      font-weight: 400;
+      font-size: clamp(1.05rem, 3.2vw, 1.55rem);
+      box-shadow:
+        inset 0 -6px 14px rgba(0, 0, 0, 0.18),
+        0 8px 18px rgba(0, 0, 0, 0.28);
+      transition: transform 0.1s ease, filter 0.1s ease, box-shadow 0.1s ease;
+      touch-action: manipulation;
+      position: relative;
+    }
+
+    .note:active,
+    .note.flash {
+      transform: scale(0.92);
+      filter: brightness(1.12);
+      box-shadow:
+        inset 0 -3px 8px rgba(0, 0, 0, 0.15),
+        0 0 0 4px rgba(255,255,255,0.55),
+        0 10px 22px rgba(0, 0, 0, 0.3);
+    }
+
+    .note[data-pitch="C"] { background: var(--c); color: #fff; }
+    .note[data-pitch="D"] { background: var(--d); }
+    .note[data-pitch="E"] { background: var(--e); }
+    .note[data-pitch="F"] { background: var(--f); color: #fff; }
+    .note[data-pitch="G"] { background: var(--g); }
+    .note[data-pitch="A"] { background: var(--a); color: #fff; }
+    .note[data-pitch="B"] { background: var(--b); color: #fff; }
+
+    .half.wait .note { opacity: 0.55; }
+
+    .actions {
+      display: flex;
+      gap: 0.4rem;
+      justify-content: center;
+      flex-wrap: wrap;
+      min-height: 3.4rem;
+      align-items: center;
+      padding-bottom: 0.35rem;
+    }
+
+    .act {
+      appearance: none;
+      border: 3px solid #fff;
+      border-radius: 14px;
+      padding: 0.55rem 0.9rem;
+      font-family: "Bungee", sans-serif;
+      font-size: clamp(0.72rem, 1.8vw, 0.95rem);
+      background: var(--ws-red);
+      color: #fff;
+      cursor: pointer;
+      box-shadow: 3px 3px 0 rgba(0,0,0,0.25);
+    }
+
+    .act:disabled {
+      opacity: 0.35;
+      cursor: default;
+      transform: none;
+    }
+
+    .act:not(:disabled):active { transform: scale(0.96); }
+
+    .act.ghost {
+      background: transparent;
+      color: #fff;
+    }
+
+    .act.go {
+      background: var(--ok);
+      color: var(--ink);
+    }
+
+    .act.warn {
+      background: var(--custard);
+      color: var(--ink);
+    }
+
+    .divider {
+      width: 6px;
+      background:
+        linear-gradient(180deg, transparent, #fff 8%, #fff 92%, transparent);
+      opacity: 0.35;
+      position: relative;
+      z-index: 2;
+    }
+
+    .centre-hud {
+      position: absolute;
+      left: 50%;
+      top: 0.55rem;
+      transform: translateX(-50%);
+      z-index: 4;
+      display: grid;
+      justify-items: center;
+      gap: 0.35rem;
+      pointer-events: none;
+    }
+
+    .round-pill {
+      font-family: "Bungee", sans-serif;
+      font-size: clamp(0.65rem, 1.5vw, 0.85rem);
+      padding: 0.28rem 0.55rem;
+      background: #fff;
+      color: var(--ink);
+      border-radius: 999px;
+      border: 3px solid var(--ws-blue);
+    }
+
+    .toast {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%) scale(0.9);
+      z-index: 6;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease, transform 0.25s ease;
+      font-family: "Bungee", sans-serif;
+      font-size: clamp(1.4rem, 5vw, 2.6rem);
+      text-align: center;
+      padding: 0.7rem 1.1rem;
+      background: rgba(10, 22, 56, 0.82);
+      border: 4px solid #fff;
+      border-radius: 18px;
+      text-shadow: 0 3px 0 rgba(0,0,0,0.35);
+      max-width: min(90vw, 520px);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .toast.ok { color: var(--ok); border-color: var(--ok); }
+    .toast.bad { color: #ff8a8a; border-color: var(--miss); }
+    .toast.mid { color: var(--custard); border-color: var(--custard); }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: grid;
+      place-items: center;
+      padding: 1.2rem;
+      background:
+        radial-gradient(ellipse at 50% 18%, rgba(26, 71, 153, 0.4), transparent 50%),
+        rgba(8, 16, 42, 0.82);
+      backdrop-filter: blur(4px);
+    }
+
+    .overlay.hidden { display: none; }
+
+    .card {
+      width: min(720px, 100%);
+      text-align: center;
+      padding: 1.45rem 1.3rem 1.4rem;
+      background: #fff;
+      color: var(--ink);
+      border: 6px solid var(--ws-blue);
+      border-radius: 28px;
+      box-shadow: 10px 12px 0 rgba(18, 36, 79, 0.28);
+      max-height: 96dvh;
+      overflow: auto;
+    }
+
+    .brand-logo {
+      display: block;
+      width: min(360px, 78%);
+      height: auto;
+      margin: 0 auto 0.7rem;
+    }
+
+    .card h1 {
+      font-family: "Bungee", sans-serif;
+      font-size: clamp(1.6rem, 5vw, 2.6rem);
+      line-height: 1;
+      color: var(--ws-blue);
+      margin-bottom: 0.35rem;
+    }
+
+    .card h2 {
+      font-family: "Bungee", sans-serif;
+      font-size: clamp(1.3rem, 4vw, 2rem);
+      color: var(--ws-blue);
+      margin-bottom: 0.5rem;
+    }
+
+    .academy {
+      display: inline-block;
+      margin: 0.1rem 0 0.85rem;
+      padding: 0.28rem 0.9rem;
+      background: var(--ws-red);
+      color: #fff;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      font-size: clamp(0.85rem, 2vw, 1.05rem);
+    }
+
+    .card p {
+      font-size: clamp(0.92rem, 2.1vw, 1.08rem);
+      line-height: 1.35;
+      margin: 0 auto 1rem;
+      max-width: 34em;
+    }
+
+    .colour-legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.35rem;
+      margin: 0 0 1rem;
+    }
+
+    .legend-dot {
+      width: 2rem;
+      height: 2rem;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-family: "Bungee", sans-serif;
+      font-size: 0.72rem;
+      border: 2px solid rgba(18, 36, 79, 0.25);
+      color: #111;
+    }
+
+    .legend-dot[data-pitch="C"],
+    .legend-dot[data-pitch="F"],
+    .legend-dot[data-pitch="A"],
+    .legend-dot[data-pitch="B"] { color: #fff; }
+
+    .legend-dot[data-pitch="C"] { background: var(--c); }
+    .legend-dot[data-pitch="D"] { background: var(--d); }
+    .legend-dot[data-pitch="E"] { background: var(--e); }
+    .legend-dot[data-pitch="F"] { background: var(--f); }
+    .legend-dot[data-pitch="G"] { background: var(--g); }
+    .legend-dot[data-pitch="A"] { background: var(--a); }
+    .legend-dot[data-pitch="B"] { background: var(--b); }
+
+    .rules {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.4rem;
+      margin: 0 0 1rem;
+      text-align: left;
+    }
+
+    .rule {
+      padding: 0.55rem 0.6rem;
+      background: #eef3ff;
+      border: 3px solid var(--ws-blue);
+      border-radius: 14px;
+      font-size: 0.88rem;
+      line-height: 1.25;
+    }
+
+    .rule b {
+      display: block;
+      font-family: "Bungee", sans-serif;
+      font-size: 0.78rem;
+      color: var(--ws-blue);
+      margin-bottom: 0.15rem;
+    }
+
+    .big-btn {
+      appearance: none;
+      border: 0;
+      border-radius: 16px;
+      padding: 0.85rem 1.4rem;
+      font-family: "Bungee", sans-serif;
+      font-size: clamp(1rem, 2.6vw, 1.25rem);
+      background: var(--ws-red);
+      color: #fff;
+      cursor: pointer;
+      box-shadow: 4px 5px 0 rgba(18, 36, 79, 0.28);
+      margin: 0.2rem;
+    }
+
+    .big-btn:active { transform: translateY(2px); box-shadow: 2px 2px 0 rgba(18, 36, 79, 0.28); }
+    .big-btn.ghost {
+      background: #fff;
+      color: var(--ws-blue);
+      border: 4px solid var(--ws-blue);
+      box-shadow: none;
+    }
+
+    .versus {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 0.6rem;
+      align-items: center;
+      margin: 0.6rem 0 1rem;
+    }
+
+    .versus .col {
+      padding: 0.7rem 0.5rem;
+      border-radius: 16px;
+      border: 4px solid var(--ws-blue);
+      background: #eef3ff;
+    }
+
+    .versus .col b {
+      display: block;
+      font-family: "Bungee", sans-serif;
+      font-size: clamp(1.6rem, 5vw, 2.4rem);
+      color: var(--ws-blue);
+      line-height: 1;
+    }
+
+    .versus .col span {
+      font-weight: 800;
+      font-size: 0.85rem;
+    }
+
+    .versus .mid {
+      font-family: "Bungee", sans-serif;
+      color: var(--ws-red);
+    }
+
+    .result-line {
+      font-weight: 800;
+      margin-bottom: 0.75rem;
+      font-size: 1.05rem;
+    }
+
+    @media (max-width: 700px) {
+      .app { grid-template-columns: 1fr; grid-template-rows: 1fr auto 1fr; }
+      .divider {
+        width: auto;
+        height: 6px;
+        background: linear-gradient(90deg, transparent, #fff 8%, #fff 92%, transparent);
+      }
+      .rules { grid-template-columns: 1fr; }
+      .half.right { order: 3; }
+      .divider { order: 2; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <section class="half left" id="half0" data-side="0">
+      <div class="who-row">
+        <div class="who" id="who0">LEFT</div>
+        <div class="score-chip"><span>Wins</span><b id="score0">0</b></div>
+      </div>
+      <div class="role-banner" id="banner0">
+        <strong id="role0">READY</strong>
+        <em id="hint0">Wait for the round</em>
+      </div>
+      <div class="pad-wrap">
+        <div class="ribbon" id="ribbon0" aria-hidden="true"></div>
+        <div class="pad" id="pad0"></div>
+      </div>
+      <div class="actions" id="actions0"></div>
+    </section>
+
+    <div class="divider" aria-hidden="true"></div>
+
+    <section class="half right" id="half1" data-side="1">
+      <div class="who-row">
+        <div class="score-chip"><span>Wins</span><b id="score1">0</b></div>
+        <div class="who" id="who1">RIGHT</div>
+      </div>
+      <div class="role-banner" id="banner1">
+        <strong id="role1">READY</strong>
+        <em id="hint1">Wait for the round</em>
+      </div>
+      <div class="pad-wrap">
+        <div class="ribbon" id="ribbon1" aria-hidden="true"></div>
+        <div class="pad" id="pad1"></div>
+      </div>
+      <div class="actions" id="actions1"></div>
+    </section>
+
+    <div class="centre-hud">
+      <div class="round-pill" id="roundEl">Best of 3 · 0–0</div>
+      <div class="tempo-panel" id="tempoPanel">
+        <label for="tempoSlider">Tempo <b id="tempoLabel">110 BPM</b></label>
+        <input type="range" id="tempoSlider" min="70" max="160" step="1" value="110" aria-label="Jam tempo" />
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <div class="overlay" id="title">
+    <div class="card">
+      <img class="brand-logo" src="wilson-stuart-logo.png" alt="Wilson Stuart School" />
+      <h1>COLOUR ECHO</h1>
+      <div class="academy">Wilson Stuart Music</div>
+      <div class="colour-legend" id="legend"></div>
+      <p>Split the telly. One side invents a coloured-note tune — notes <em>and</em> rhythm. The other side copies it exactly. Roles swap each round. First to win 2 rounds takes the match.</p>
+      <div class="rules">
+        <div class="rule"><b>COMPOSE</b>Tap 3–8 notes within 10 seconds, then hit Send.</div>
+        <div class="rule"><b>ECHO</b>Copy the coloured notation on your screen — same notes, same rhythm.</div>
+        <div class="rule"><b>WIN A ROUND</b>Echo wins if notes and most of the rhythm match. Otherwise the composer wins.</div>
+        <div class="rule"><b>JAM</b>After each echo, the tune snaps to 16ths with a groove. Drag the tempo slider to speed up or slow down.</div>
+      </div>
+      <button type="button" class="big-btn" id="btnPlay">START ECHO</button>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="over">
+    <div class="card">
+      <img class="brand-logo" src="wilson-stuart-logo.png" alt="Wilson Stuart School" />
+      <h2 id="overTitle">Match over</h2>
+      <div class="versus">
+        <div class="col"><b id="overLeft">0</b><span>LEFT</span></div>
+        <div class="mid">VS</div>
+        <div class="col"><b id="overRight">0</b><span>RIGHT</span></div>
+      </div>
+      <p class="result-line" id="overText"></p>
+      <button type="button" class="big-btn" id="btnAgain">REMATCH</button>
+      <button type="button" class="big-btn ghost" id="btnHome">BACK TO MENU</button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const PITCHES = [
+        { letter: "C", colour: "#e53935", freq: 261.63 },
+        { letter: "D", colour: "#fb8c00", freq: 293.66 },
+        { letter: "E", colour: "#fdd835", freq: 329.63 },
+        { letter: "F", colour: "#43a047", freq: 349.23 },
+        { letter: "G", colour: "#29b6f6", freq: 392.0 },
+        { letter: "A", colour: "#1a237e", freq: 440.0 },
+        { letter: "B", colour: "#8e24aa", freq: 493.88 }
+      ];
+
+      const MATCH = {
+        minNotes: 3,
+        maxNotes: 8,
+        maxComposeMs: 10000,
+        rhythmTolMs: 180,
+        rhythmTolRatio: 0.28,
+        matchWindowMs: 12000,
+        winsNeeded: 2,
+        jamLoops: 4,
+        jamBpmMin: 70,
+        jamBpmMax: 160,
+        jamBpmDefault: 110
+      };
+
+      const audio = {
+        ctx: null,
+        master: null,
+        jamBus: null,
+        unlock() {
+          if (!this.ctx) {
+            this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+            this.master = this.ctx.createGain();
+            this.master.gain.value = 0.9;
+            this.master.connect(this.ctx.destination);
+          }
+          if (this.ctx.state === "suspended") this.ctx.resume();
+        },
+        out() {
+          this.unlock();
+          return this.master;
+        },
+        jamOut() {
+          this.unlock();
+          if (!this.jamBus) {
+            this.jamBus = this.ctx.createGain();
+            this.jamBus.gain.value = 1;
+            this.jamBus.connect(this.master);
+          }
+          return this.jamBus;
+        },
+        killJam() {
+          if (!this.ctx || !this.jamBus) return;
+          const t = this.ctx.currentTime;
+          try {
+            this.jamBus.gain.cancelScheduledValues(t);
+            this.jamBus.gain.setValueAtTime(0, t);
+            this.jamBus.disconnect();
+          } catch (err) { /* already gone */ }
+          this.jamBus = null;
+        },
+        tone(freq, dur = 0.22, type = "triangle", vol = 0.09, when, dest) {
+          if (!this.ctx) return;
+          const t = when != null ? when : this.ctx.currentTime;
+          const o = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          o.type = type;
+          o.frequency.setValueAtTime(freq, t);
+          g.gain.setValueAtTime(vol, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          o.connect(g);
+          g.connect(dest || this.out());
+          o.start(t);
+          o.stop(t + dur + 0.02);
+        },
+        pitch(letter, when, octave = 0, vol = 0.11, dest) {
+          const p = PITCHES.find(n => n.letter === letter);
+          if (!p) return;
+          const freq = p.freq * Math.pow(2, octave);
+          this.tone(freq, 0.28, "triangle", vol, when, dest);
+        },
+        kick(when, dest) {
+          if (!this.ctx) return;
+          const t = when != null ? when : this.ctx.currentTime;
+          const o = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          o.type = "sine";
+          o.frequency.setValueAtTime(140, t);
+          o.frequency.exponentialRampToValueAtTime(42, t + 0.14);
+          g.gain.setValueAtTime(0.22, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+          o.connect(g);
+          g.connect(dest || this.out());
+          o.start(t);
+          o.stop(t + 0.24);
+        },
+        snare(when, dest) {
+          if (!this.ctx) return;
+          const t = when != null ? when : this.ctx.currentTime;
+          const len = Math.floor(this.ctx.sampleRate * 0.12);
+          const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+          const src = this.ctx.createBufferSource();
+          const g = this.ctx.createGain();
+          const f = this.ctx.createBiquadFilter();
+          f.type = "bandpass";
+          f.frequency.value = 1800;
+          src.buffer = buf;
+          g.gain.setValueAtTime(0.16, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+          src.connect(f);
+          f.connect(g);
+          g.connect(dest || this.out());
+          src.start(t);
+          src.stop(t + 0.13);
+          this.tone(220, 0.08, "triangle", 0.04, t, dest);
+        },
+        hat(when, open, dest) {
+          if (!this.ctx) return;
+          const t = when != null ? when : this.ctx.currentTime;
+          const dur = open ? 0.12 : 0.04;
+          const len = Math.floor(this.ctx.sampleRate * dur);
+          const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+          const src = this.ctx.createBufferSource();
+          const g = this.ctx.createGain();
+          const f = this.ctx.createBiquadFilter();
+          f.type = "highpass";
+          f.frequency.value = 7000;
+          src.buffer = buf;
+          g.gain.setValueAtTime(open ? 0.06 : 0.045, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          src.connect(f);
+          f.connect(g);
+          g.connect(dest || this.out());
+          src.start(t);
+          src.stop(t + dur + 0.01);
+        },
+        clap(when, dest) {
+          if (!this.ctx) return;
+          const t = when != null ? when : this.ctx.currentTime;
+          [0, 0.018, 0.036].forEach(off => {
+            this.snare(t + off, dest);
+          });
+        },
+        bass(letter, when, dest) {
+          this.pitch(letter, when, -1, 0.14, dest);
+        },
+        success() {
+          this.tone(523.25, 0.12, "square", 0.07);
+          setTimeout(() => this.tone(659.25, 0.12, "square", 0.07), 90);
+          setTimeout(() => this.tone(783.99, 0.18, "square", 0.08), 180);
+        },
+        fail() {
+          this.tone(180, 0.22, "sawtooth", 0.07);
+          setTimeout(() => this.tone(110, 0.28, "sawtooth", 0.06), 80);
+        }
+      };
+
+      const state = {
+        playing: false,
+        wins: [0, 0],
+        round: 1,
+        composer: 0,
+        phase: "idle", // compose | echo | score | jam
+        sequence: [],
+        echo: [],
+        toastTimer: null,
+        echoDeadline: null,
+        replaying: false,
+        replayTimer: null,
+        jam: null,
+        pendingMatchOver: false,
+        composeTimer: null,
+        composeTick: null,
+        jamBpm: MATCH.jamBpmDefault
+      };
+
+      const els = {
+        title: document.getElementById("title"),
+        over: document.getElementById("over"),
+        toast: document.getElementById("toast"),
+        round: document.getElementById("roundEl"),
+        overTitle: document.getElementById("overTitle"),
+        overLeft: document.getElementById("overLeft"),
+        overRight: document.getElementById("overRight"),
+        overText: document.getElementById("overText"),
+        halves: [
+          document.getElementById("half0"),
+          document.getElementById("half1")
+        ],
+        roles: [
+          document.getElementById("role0"),
+          document.getElementById("role1")
+        ],
+        hints: [
+          document.getElementById("hint0"),
+          document.getElementById("hint1")
+        ],
+        ribbons: [
+          document.getElementById("ribbon0"),
+          document.getElementById("ribbon1")
+        ],
+        pads: [
+          document.getElementById("pad0"),
+          document.getElementById("pad1")
+        ],
+        actions: [
+          document.getElementById("actions0"),
+          document.getElementById("actions1")
+        ],
+        wins: [
+          document.getElementById("score0"),
+          document.getElementById("score1")
+        ]
+      };
+
+      function colourOf(letter) {
+        return (PITCHES.find(p => p.letter === letter) || {}).colour || "#ccc";
+      }
+
+      function buildPads() {
+        [0, 1].forEach(side => {
+          const pad = els.pads[side];
+          pad.innerHTML = "";
+          PITCHES.forEach(p => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "note";
+            btn.dataset.pitch = p.letter;
+            btn.dataset.side = String(side);
+            btn.setAttribute("aria-label", p.letter);
+            btn.textContent = p.letter;
+            btn.addEventListener("pointerdown", onNoteDown);
+            pad.appendChild(btn);
+          });
+        });
+      }
+
+      function buildLegend() {
+        const box = document.getElementById("legend");
+        box.innerHTML = PITCHES.map(p =>
+          `<span class="legend-dot" data-pitch="${p.letter}">${p.letter}</span>`
+        ).join("");
+      }
+
+      function flashNote(side, letter) {
+        const btn = els.pads[side].querySelector(`.note[data-pitch="${letter}"]`);
+        if (!btn) return;
+        btn.classList.add("flash");
+        setTimeout(() => btn.classList.remove("flash"), 140);
+      }
+
+      function renderRibbon(side, notes, mode, opts = {}) {
+        const box = els.ribbons[side];
+        box.innerHTML = "";
+        if (opts.label) {
+          const lab = document.createElement("div");
+          lab.className = "notation-label";
+          lab.textContent = opts.label;
+          box.appendChild(lab);
+        }
+        notes.forEach((n, i) => {
+          const d = document.createElement("span");
+          d.className = "ribbon-dot";
+          d.dataset.pitch = n.letter;
+          d.textContent = mode === "ghost" ? "" : n.letter;
+          if (mode === "ghost") d.classList.add("ghost");
+          if (n.mark === "hit") d.classList.add("hit");
+          if (n.mark === "miss") d.classList.add("miss");
+          if (opts.nextIndex === i) d.classList.add("next");
+          else if (opts.doneThrough != null && i < opts.doneThrough) d.classList.add("done");
+          d.style.background = mode === "ghost" ? "transparent" : colourOf(n.letter);
+          d.title = n.letter;
+          box.appendChild(d);
+        });
+      }
+
+      function setActions(side, buttons) {
+        const box = els.actions[side];
+        box.innerHTML = "";
+        buttons.forEach(b => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "act" + (b.cls ? " " + b.cls : "");
+          btn.textContent = b.label;
+          btn.disabled = !!b.disabled;
+          if (b.onClick) btn.addEventListener("click", b.onClick);
+          box.appendChild(btn);
+        });
+      }
+
+      function showToast(text, kind = "mid", ms = 1200) {
+        const t = els.toast;
+        t.textContent = text;
+        t.className = "toast show" + (kind ? " " + kind : "");
+        clearTimeout(state.toastTimer);
+        state.toastTimer = setTimeout(() => {
+          t.classList.remove("show");
+        }, ms);
+      }
+
+      function updateWins() {
+        els.wins[0].textContent = String(state.wins[0]);
+        els.wins[1].textContent = String(state.wins[1]);
+        els.round.textContent = `Best of 3 · ${state.wins[0]}–${state.wins[1]}`;
+      }
+
+      function echoSide() {
+        return 1 - state.composer;
+      }
+
+      function paintPhase() {
+        const c = state.composer;
+        const e = echoSide();
+        els.halves.forEach((h) => {
+          h.classList.remove("composer", "echo", "jam", "active", "wait");
+        });
+        document.body.classList.toggle("jamming", state.phase === "jam");
+
+        if (!state.playing) return;
+
+        if (state.phase === "compose") {
+          els.halves[c].classList.add("composer", "active");
+          els.halves[e].classList.add("echo", "wait");
+          els.roles[c].textContent = "COMPOSE";
+          els.hints[c].textContent = composeHint();
+          els.roles[e].textContent = "LISTEN";
+          els.hints[e].textContent = "Watch and listen — then you’ll echo";
+          setActions(c, [
+            { label: "UNDO", cls: "ghost", disabled: state.sequence.length === 0, onClick: undoCompose },
+            { label: "CLEAR", cls: "ghost", disabled: state.sequence.length === 0, onClick: clearCompose },
+            {
+              label: "SEND",
+              cls: "go",
+              disabled: state.sequence.length < MATCH.minNotes,
+              onClick: sendSequence
+            }
+          ]);
+          setActions(e, []);
+          renderRibbon(c, state.sequence, "solid");
+          renderRibbon(e, [], "solid");
+        } else if (state.phase === "echo") {
+          els.halves[e].classList.add("echo", "active");
+          els.halves[c].classList.add("composer", "wait");
+          els.roles[e].textContent = "ECHO";
+          els.hints[e].textContent = "Follow the notation · same rhythm";
+          els.roles[c].textContent = "WAIT";
+          els.hints[c].textContent = "Listening for the echo…";
+          setActions(e, [
+            { label: "UNDO", cls: "ghost", disabled: state.echo.length === 0 || state.replaying, onClick: undoEcho },
+            { label: "HEAR AGAIN", cls: "warn", disabled: state.replaying, onClick: () => replaySequence(false) },
+            {
+              label: state.echo.length >= state.sequence.length ? "CHECK" : `…${state.echo.length}/${state.sequence.length}`,
+              cls: "go",
+              disabled: state.echo.length < state.sequence.length || state.replaying,
+              onClick: checkEcho
+            }
+          ]);
+          setActions(c, []);
+          renderRibbon(c, state.sequence, "solid", { label: "Your tune" });
+          const nextIndex = state.echo.length < state.sequence.length ? state.echo.length : -1;
+          renderRibbon(e, state.sequence, "solid", {
+            label: "Copy this",
+            nextIndex,
+            doneThrough: state.echo.length
+          });
+        } else if (state.phase === "jam") {
+          els.halves[0].classList.add("jam", "active");
+          els.halves[1].classList.add("jam", "active");
+          els.roles[0].textContent = "JAM";
+          els.roles[1].textContent = "JAM";
+          els.hints[0].textContent = "Groove’s on — tap along!";
+          els.hints[1].textContent = "Groove’s on — tap along!";
+          renderRibbon(0, state.sequence, "solid");
+          renderRibbon(1, state.sequence, "solid");
+          const skip = {
+            label: state.pendingMatchOver ? "SEE RESULT" : "NEXT ROUND",
+            cls: "go",
+            onClick: finishJam
+          };
+          setActions(0, [skip]);
+          setActions(1, [skip]);
+        } else {
+          els.halves[0].classList.add("wait");
+          els.halves[1].classList.add("wait");
+          setActions(0, []);
+          setActions(1, []);
+        }
+
+        updateWins();
+      }
+
+      function onNoteDown(ev) {
+        ev.preventDefault();
+        if (!state.playing) return;
+        const side = Number(ev.currentTarget.dataset.side);
+        const letter = ev.currentTarget.dataset.pitch;
+        audio.unlock();
+
+        if (state.phase === "compose" && side === state.composer) {
+          if (state.sequence.length >= MATCH.maxNotes) {
+            showToast("Max 8 notes", "mid", 800);
+            return;
+          }
+          const now = performance.now();
+          const starting = state.sequence.length === 0;
+          const t0 = starting ? now : state.sequence[0].t;
+          const rel = now - t0;
+          if (!starting && rel > MATCH.maxComposeMs) {
+            showToast("10 seconds max — hit Send", "mid", 900);
+            return;
+          }
+          state.sequence.push({ letter, t: now, rel: starting ? 0 : rel });
+          audio.pitch(letter);
+          flashNote(side, letter);
+          if (starting) armComposeClock();
+          paintPhase();
+          return;
+        }
+
+        if (state.phase === "echo" && side === echoSide()) {
+          if (state.replaying) return;
+          if (state.echo.length >= state.sequence.length) return;
+          const now = performance.now();
+          const t0 = state.echo.length ? state.echo[0].t : now;
+          state.echo.push({ letter, t: now, rel: now - t0 });
+          audio.pitch(letter);
+          flashNote(side, letter);
+          paintPhase();
+          if (state.echo.length === state.sequence.length) {
+            setTimeout(checkEcho, 220);
+          }
+          return;
+        }
+
+        if (state.phase === "jam") {
+          playJamTap(side, letter);
+        }
+      }
+
+      function stopJam(keepPhase) {
+        if (state.jam) {
+          state.jam.alive = false;
+          clearTimeout(state.jam.uiTimer);
+          state.jam.flashTimers.forEach(clearTimeout);
+          state.jam = null;
+        }
+        audio.killJam();
+        if (!keepPhase) document.body.classList.remove("jamming");
+      }
+
+      function suggestJamBpm(sequence) {
+        const gaps = intervals(sequence).filter(g => g > 40);
+        const avgGap = gaps.length
+          ? gaps.reduce((a, b) => a + b, 0) / gaps.length
+          : 280;
+        // Treat average gap as roughly an 8th note
+        const bpm = Math.round(30000 / Math.max(120, avgGap));
+        return clamp(bpm, MATCH.jamBpmMin, MATCH.jamBpmMax);
+      }
+
+      function clamp(n, a, b) {
+        return Math.max(a, Math.min(b, n));
+      }
+
+      function syncTempoUi() {
+        const slider = document.getElementById("tempoSlider");
+        const label = document.getElementById("tempoLabel");
+        if (slider && Number(slider.value) !== state.jamBpm) slider.value = String(state.jamBpm);
+        if (label) label.textContent = `${state.jamBpm} BPM`;
+      }
+
+      function setJamBpm(bpm, restart) {
+        state.jamBpm = clamp(Math.round(bpm), MATCH.jamBpmMin, MATCH.jamBpmMax);
+        syncTempoUi();
+        if (restart && state.phase === "jam" && state.sequence.length) {
+          scheduleJam(false);
+        }
+      }
+
+      function buildJamPlan(sequence, bpm) {
+        const last = sequence[sequence.length - 1];
+        const rawLen = Math.max(last ? last.rel : 0, 1);
+        const beatMs = 60000 / bpm;
+        const sixteenth = beatMs / 4;
+        const stepsPerBar = 16;
+        const bars = Math.max(2, Math.min(4, Math.ceil((rawLen / beatMs) / 4) || 2));
+        const totalSteps = bars * stepsPerBar;
+        const loopMs = bars * 4 * beatMs;
+
+        // Stretch phrase across most of the loop, then snap each hit to a 16th
+        const usableSteps = Math.max(1, totalSteps - 1);
+        const scale = (usableSteps * sixteenth) / rawLen;
+        const used = new Set();
+        const melody = sequence.map((n, i) => {
+          let step = i === 0 ? 0 : Math.round((n.rel * scale) / sixteenth);
+          step = clamp(step, 0, totalSteps - 1);
+          while (used.has(step) && step < totalSteps - 1) step += 1;
+          used.add(step);
+          return { letter: n.letter, at: step * sixteenth, step };
+        });
+
+        const bassHits = [];
+        for (let beat = 0; beat < bars * 4; beat += 2) {
+          const t = beat * beatMs;
+          let best = melody[0];
+          let bestDist = Infinity;
+          melody.forEach(m => {
+            const d = Math.abs(m.at - t);
+            if (d < bestDist) {
+              bestDist = d;
+              best = m;
+            }
+          });
+          bassHits.push({ letter: best.letter, at: t });
+        }
+        return { bpm, beatMs, sixteenth, loopMs, bars, totalSteps, melody, bassHits };
+      }
+
+      function scheduleJam(announce) {
+        if (!state.sequence.length) {
+          finishJam();
+          return;
+        }
+        audio.unlock();
+        stopJam(true);
+        state.phase = "jam";
+        const plan = buildJamPlan(state.sequence, state.jamBpm);
+        const loops = MATCH.jamLoops;
+        const bus = audio.jamOut();
+        if (announce) showToast("JAM SESSION!", "ok", 1100);
+        paintPhase();
+        syncTempoUi();
+
+        const ctx = audio.ctx;
+        const startAt = ctx.currentTime + 0.08;
+        const jam = {
+          alive: true,
+          plan,
+          startAt,
+          flashTimers: [],
+          uiTimer: null
+        };
+        state.jam = jam;
+
+        for (let loop = 0; loop < loops; loop++) {
+          const loopStart = startAt + (loop * plan.loopMs) / 1000;
+          const beatSteps = plan.bars * 4;
+          for (let step = 0; step < beatSteps; step++) {
+            const t = loopStart + (step * plan.beatMs) / 1000;
+            if (step % 4 === 0) audio.kick(t, bus);
+            if (step % 4 === 2) audio.kick(t + 0.001, bus);
+            if (step % 4 === 1 || step % 4 === 3) {
+              if (loop % 2 === 1 && step % 4 === 3) audio.clap(t, bus);
+              else audio.snare(t, bus);
+            }
+            audio.hat(t, false, bus);
+            audio.hat(t + plan.sixteenth / 1000, step % 4 === 3, bus);
+          }
+
+          plan.bassHits.forEach(b => {
+            audio.bass(b.letter, loopStart + b.at / 1000, bus);
+          });
+
+          plan.melody.forEach(m => {
+            const when = loopStart + m.at / 1000;
+            audio.pitch(m.letter, when, 0, 0.13, bus);
+            if (loop % 2 === 1) audio.pitch(m.letter, when + 0.01, 1, 0.04, bus);
+
+            const delayMs = Math.max(0, (when - ctx.currentTime) * 1000);
+            const tid = setTimeout(() => {
+              if (!jam.alive || state.phase !== "jam") return;
+              flashNote(0, m.letter);
+              flashNote(1, m.letter);
+            }, delayMs);
+            jam.flashTimers.push(tid);
+          });
+        }
+
+        const totalMs = loops * plan.loopMs + 400;
+        jam.uiTimer = setTimeout(() => {
+          if (!jam.alive) return;
+          finishJam();
+        }, totalMs);
+      }
+
+      function nextJamSixteenth() {
+        const jam = state.jam;
+        if (!jam || !audio.ctx || !jam.plan) return audio.ctx ? audio.ctx.currentTime : 0;
+        const grid = jam.plan.sixteenth / 1000;
+        const now = audio.ctx.currentTime;
+        const elapsed = Math.max(0, now - jam.startAt);
+        const step = Math.ceil(elapsed / grid - 1e-9);
+        return jam.startAt + step * grid;
+      }
+
+      function playJamTap(side, letter) {
+        audio.unlock();
+        const when = nextJamSixteenth();
+        const bus = audio.jamOut();
+        audio.pitch(letter, when, 0, 0.12, bus);
+        const delayMs = Math.max(0, (when - audio.ctx.currentTime) * 1000);
+        setTimeout(() => {
+          if (state.phase !== "jam") return;
+          flashNote(side, letter);
+        }, delayMs);
+      }
+
+      function startJam() {
+        if (!state.sequence.length) {
+          finishJam();
+          return;
+        }
+        state.jamBpm = suggestJamBpm(state.sequence);
+        syncTempoUi();
+        scheduleJam(true);
+      }
+
+      function finishJam() {
+        if (state.phase !== "jam") return;
+        stopJam(false);
+        if (!state.playing) return;
+        if (state.pendingMatchOver) {
+          state.pendingMatchOver = false;
+          endGame();
+          return;
+        }
+        nextRound();
+      }
+
+      function composeHint() {
+        if (!state.sequence.length) return "Tap colours, then Send (3–8 notes · max 10s)";
+        const used = performance.now() - state.sequence[0].t;
+        const left = Math.max(0, MATCH.maxComposeMs - used);
+        const secs = (left / 1000).toFixed(1);
+        return `${state.sequence.length} notes · ${secs}s left`;
+      }
+
+      function clearComposeClock() {
+        clearTimeout(state.composeTimer);
+        clearInterval(state.composeTick);
+        state.composeTimer = null;
+        state.composeTick = null;
+      }
+
+      function armComposeClock() {
+        clearComposeClock();
+        state.composeTick = setInterval(() => {
+          if (state.phase !== "compose") {
+            clearComposeClock();
+            return;
+          }
+          const hint = els.hints[state.composer];
+          if (hint) hint.textContent = composeHint();
+        }, 100);
+        state.composeTimer = setTimeout(() => {
+          if (state.phase !== "compose") return;
+          clearComposeClock();
+          if (state.sequence.length >= MATCH.minNotes) {
+            showToast("Time’s up — sending!", "mid", 900);
+            sendSequence();
+          } else {
+            showToast("Time’s up — need 3 notes. Try again!", "bad", 1200);
+            state.sequence = [];
+            paintPhase();
+          }
+        }, MATCH.maxComposeMs);
+      }
+
+      function undoCompose() {
+        state.sequence.pop();
+        if (!state.sequence.length) clearComposeClock();
+        paintPhase();
+      }
+
+      function clearCompose() {
+        state.sequence = [];
+        clearComposeClock();
+        paintPhase();
+      }
+
+      function undoEcho() {
+        state.echo.pop();
+        paintPhase();
+      }
+
+      function sendSequence() {
+        if (state.sequence.length < MATCH.minNotes) return;
+        clearComposeClock();
+        // Clamp phrase length so echo/jam never exceed 10s
+        const last = state.sequence[state.sequence.length - 1];
+        if (last && last.rel > MATCH.maxComposeMs) {
+          const scale = MATCH.maxComposeMs / last.rel;
+          state.sequence = state.sequence.map(n => ({
+            ...n,
+            rel: n.rel * scale
+          }));
+        }
+        state.phase = "echo";
+        state.echo = [];
+        state.echoDeadline = performance.now() + MATCH.matchWindowMs;
+        showToast("YOUR TURN — ECHO!", "mid", 1000);
+        paintPhase();
+        setTimeout(() => replaySequence(true), 350);
+      }
+
+      function replaySequence(silentToast) {
+        if (!state.sequence.length || state.phase !== "echo") return;
+        if (state.replaying) return;
+        audio.unlock();
+        if (!silentToast) showToast("Listen…", "mid", 700);
+        const side = echoSide();
+        state.replaying = true;
+        state.echo = [];
+        paintPhase();
+        const last = state.sequence[state.sequence.length - 1];
+        clearTimeout(state.replayTimer);
+        state.sequence.forEach(note => {
+          setTimeout(() => {
+            if (state.phase !== "echo") return;
+            audio.pitch(note.letter);
+            flashNote(side, note.letter);
+          }, note.rel);
+        });
+        state.replayTimer = setTimeout(() => {
+          state.replaying = false;
+          if (state.phase === "echo") {
+            showToast("GO!", "ok", 600);
+            paintPhase();
+          }
+        }, (last ? last.rel : 0) + 350);
+      }
+
+      function intervals(notes) {
+        const out = [];
+        for (let i = 1; i < notes.length; i++) out.push(notes[i].rel - notes[i - 1].rel);
+        return out;
+      }
+
+      function checkEcho() {
+        if (state.phase !== "echo") return;
+        if (state.echo.length < state.sequence.length) return;
+
+        const target = state.sequence;
+        const attempt = state.echo;
+        let noteHits = 0;
+        const marked = attempt.map((n, i) => {
+          const ok = n.letter === target[i].letter;
+          if (ok) noteHits += 1;
+          return { letter: n.letter, mark: ok ? "hit" : "miss" };
+        });
+
+        const tInt = intervals(target);
+        const aInt = intervals(attempt);
+        let rhythmHits = 0;
+        for (let i = 0; i < tInt.length; i++) {
+          const expect = Math.max(1, tInt[i]);
+          const got = aInt[i] || 0;
+          const absOk = Math.abs(got - expect) <= MATCH.rhythmTolMs;
+          const ratioOk = Math.abs(got - expect) / expect <= MATCH.rhythmTolRatio;
+          if (absOk || ratioOk) rhythmHits += 1;
+        }
+
+        const notesOk = noteHits === target.length;
+        const rhythmNeeded = tInt.length ? Math.ceil(tInt.length / 2) : 0;
+        const rhythmOk = rhythmHits >= rhythmNeeded;
+        const perfect = notesOk && rhythmHits === tInt.length;
+        const echoWinsRound = notesOk && rhythmOk;
+        const winner = echoWinsRound ? echoSide() : state.composer;
+
+        state.wins[winner] += 1;
+        updateWins();
+
+        state.phase = "score";
+        renderRibbon(echoSide(), marked, "solid");
+        paintPhase();
+
+        const winnerName = winner === 0 ? "LEFT" : "RIGHT";
+        const composerName = state.composer === 0 ? "LEFT" : "RIGHT";
+
+        if (perfect) {
+          audio.success();
+          showToast(`PERFECT — ${winnerName} WINS ROUND`, "ok", 1600);
+        } else if (echoWinsRound) {
+          audio.success();
+          showToast(`NOTES + RHYTHM — ${winnerName} WINS ROUND`, "ok", 1600);
+        } else if (notesOk) {
+          // Right order, but rhythm not close enough to win the round
+          audio.success();
+          showToast(`NICE! Right notes — work on the rhythm`, "mid", 1200);
+          setTimeout(() => {
+            if (!state.playing) return;
+            showToast(`${composerName} WINS ROUND`, "mid", 1400);
+          }, 1250);
+        } else if (noteHits > 0) {
+          audio.fail();
+          showToast(`${noteHits}/${target.length} notes right — keep going!`, "mid", 1200);
+          setTimeout(() => {
+            if (!state.playing) return;
+            showToast(`${composerName} WINS ROUND`, "bad", 1400);
+          }, 1250);
+        } else {
+          audio.fail();
+          showToast(`ECHO MISSED — ${composerName} WINS ROUND`, "bad", 1600);
+        }
+
+        state.pendingMatchOver = state.wins[winner] >= MATCH.winsNeeded;
+        const jamDelay = notesOk && !echoWinsRound || (!notesOk && noteHits > 0) ? 2800 : 1500;
+        setTimeout(() => {
+          if (!state.playing) return;
+          startJam();
+        }, jamDelay);
+      }
+
+      function nextRound() {
+        if (!state.playing) return;
+        stopJam();
+        clearComposeClock();
+        state.round += 1;
+        state.composer = 1 - state.composer;
+        state.sequence = [];
+        state.echo = [];
+        state.replaying = false;
+        clearTimeout(state.replayTimer);
+        state.phase = "compose";
+        showToast(state.composer === 0 ? "LEFT COMPOSES" : "RIGHT COMPOSES", "mid", 900);
+        paintPhase();
+      }
+
+      function startGame() {
+        audio.unlock();
+        stopJam();
+        clearComposeClock();
+        state.playing = true;
+        state.wins = [0, 0];
+        state.round = 1;
+        state.composer = 0;
+        state.sequence = [];
+        state.echo = [];
+        state.replaying = false;
+        state.pendingMatchOver = false;
+        clearTimeout(state.replayTimer);
+        state.phase = "compose";
+        updateWins();
+        els.title.classList.add("hidden");
+        els.over.classList.add("hidden");
+        showToast("LEFT COMPOSES", "mid", 1000);
+        paintPhase();
+      }
+
+      function endGame() {
+        stopJam();
+        clearComposeClock();
+        state.playing = false;
+        state.phase = "idle";
+        paintPhase();
+        const [l, r] = state.wins;
+        els.overLeft.textContent = String(l);
+        els.overRight.textContent = String(r);
+        if (l > r) {
+          els.overTitle.textContent = "Left wins";
+          els.overText.textContent = `Best of 3 · Left ${l}–${r} Right. Colour and rhythm champion.`;
+        } else {
+          els.overTitle.textContent = "Right wins";
+          els.overText.textContent = `Best of 3 · Right ${r}–${l} Left. Colour and rhythm champion.`;
+        }
+        els.over.classList.remove("hidden");
+      }
+
+      function goHome() {
+        stopJam();
+        clearComposeClock();
+        state.playing = false;
+        state.phase = "idle";
+        paintPhase();
+        els.over.classList.add("hidden");
+        els.title.classList.remove("hidden");
+      }
+
+      document.getElementById("btnPlay").addEventListener("click", startGame);
+      document.getElementById("btnAgain").addEventListener("click", startGame);
+      document.getElementById("btnHome").addEventListener("click", goHome);
+
+      const tempoSlider = document.getElementById("tempoSlider");
+      tempoSlider.addEventListener("input", () => {
+        setJamBpm(Number(tempoSlider.value), true);
+      });
+      tempoSlider.addEventListener("pointerdown", e => e.stopPropagation());
+      tempoSlider.addEventListener("touchstart", e => e.stopPropagation(), { passive: true });
+
+      // Prevent gesture zoom / scroll during play
+      document.addEventListener("gesturestart", e => e.preventDefault());
+      document.body.addEventListener("touchmove", e => {
+        if (e.target.closest(".card") || e.target.closest(".tempo-panel")) return;
+        e.preventDefault();
+      }, { passive: false });
+
+      syncTempoUi();
+      buildPads();
+      buildLegend();
+      paintPhase();
+    })();
+  </script>
+</body>
+</html>

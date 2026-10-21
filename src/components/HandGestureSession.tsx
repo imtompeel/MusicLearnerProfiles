@@ -3,6 +3,7 @@ import { useStatus } from '../hooks/useStatus';
 import { useFreesound } from '../hooks/useFreesound';
 import type { FreesoundResult } from '../utils/freesound';
 import { useCameraDevices } from '../hooks/useCameraDevices';
+import { loadMediaPipeFaceMesh, loadMediaPipeHands } from '../utils/loadMediaPipe';
 
 interface HandGestureSessionProps {
   onBack: () => void;
@@ -452,26 +453,21 @@ export const HandGestureSession: React.FC<HandGestureSessionProps> = ({ onBack }
     [getFaceExpression, isPlaying, faceEffectSounds, playSound]
   );
 
-  // Load MediaPipe Hands model
+  // Load MediaPipe Hands model (scripts fetched only when this session opens)
   useEffect(() => {
+    let cancelled = false;
+
     const loadModel = async () => {
-      // Wait for MediaPipe Hands to load from CDN
-      let attempts = 0;
-      const maxAttempts = 50;
-      
-      while ((typeof window === 'undefined' || !window.Hands) && attempts < maxAttempts) {
-        await new Promise(resolve => setTimeout(resolve, 100));
-        attempts++;
-      }
-
-      if (typeof window === 'undefined' || !window.Hands) {
-        console.error('MediaPipe Hands not loaded. Please ensure scripts are loaded in index.html.');
-        showError('Hand gesture recognition requires MediaPipe Hands. Please refresh the page.');
-        return;
-      }
-
       setIsModelLoading(true);
       try {
+        await loadMediaPipeHands();
+        if (cancelled || typeof window === 'undefined' || !window.Hands) {
+          if (!cancelled) {
+            showError('Hand gesture recognition requires MediaPipe Hands. Please refresh the page.');
+          }
+          return;
+        }
+
         const hands = new window.Hands({
           locateFile: (file: string) => {
             return `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`;
@@ -487,35 +483,36 @@ export const HandGestureSession: React.FC<HandGestureSessionProps> = ({ onBack }
 
         hands.onResults(onResults);
         handsRef.current = hands;
-        setIsModelLoading(false);
-        showSuccess('Hand gesture model loaded successfully!');
+        if (!cancelled) {
+          setIsModelLoading(false);
+          showSuccess('Hand gesture model loaded successfully!');
+        }
       } catch (err) {
         console.error('Failed to load MediaPipe Hands:', err);
-        showError('Failed to load hand gesture model. Please refresh the page.');
-        setIsModelLoading(false);
+        if (!cancelled) {
+          showError('Failed to load hand gesture model. Please refresh the page.');
+          setIsModelLoading(false);
+        }
       }
     };
 
-    loadModel();
+    void loadModel();
+    return () => {
+      cancelled = true;
+    };
   }, [onResults, showSuccess, showError]);
 
-  // Load MediaPipe Face Mesh model
+  // Load MediaPipe Face Mesh model (scripts fetched only when this session opens)
   useEffect(() => {
+    let cancelled = false;
+
     const loadFaceModel = async () => {
-      let attempts = 0;
-      const maxAttempts = 50;
-
-      while ((typeof window === 'undefined' || !(window as any).FaceMesh) && attempts < maxAttempts) {
-        await new Promise((resolve) => setTimeout(resolve, 100));
-        attempts += 1;
-      }
-
-      if (typeof window === 'undefined' || !(window as any).FaceMesh) {
-        console.error('MediaPipe FaceMesh not loaded. Please ensure scripts are loaded in index.html.');
-        return;
-      }
-
       try {
+        await loadMediaPipeFaceMesh();
+        if (cancelled || typeof window === 'undefined' || !(window as any).FaceMesh) {
+          return;
+        }
+
         const faceMesh = new (window as any).FaceMesh({
           locateFile: (file: string) => {
             return `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${file}`;
@@ -536,7 +533,10 @@ export const HandGestureSession: React.FC<HandGestureSessionProps> = ({ onBack }
       }
     };
 
-    loadFaceModel();
+    void loadFaceModel();
+    return () => {
+      cancelled = true;
+    };
   }, [onFaceResults]);
 
   // Start/stop camera

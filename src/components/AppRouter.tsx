@@ -1,26 +1,49 @@
-import React from 'react';
-import { TeacherInterface } from '../pages/TeacherInterface';
-import { StudentJoinPage } from '../pages/StudentJoinPage';
+import React, { Suspense, lazy } from 'react';
 import { isStudentMode, parseRouteParams } from '../utils/routing';
-import { StudentFeelingSession } from './StudentFeelingSession';
-import { TeachingAssistantTasksStudent } from './TeachingAssistantTasksStudent';
-import { AuthGate } from './AuthGate';
+
+const TeacherInterface = lazy(() =>
+  import('../pages/TeacherInterface').then((m) => ({ default: m.TeacherInterface }))
+);
+const StudentJoinPage = lazy(() =>
+  import('../pages/StudentJoinPage').then((m) => ({ default: m.StudentJoinPage }))
+);
+const StudentFeelingSession = lazy(() =>
+  import('./StudentFeelingSession').then((m) => ({ default: m.StudentFeelingSession }))
+);
+const TeachingAssistantTasksStudent = import.meta.env.DEV
+  ? lazy(() =>
+      import('./TeachingAssistantTasksStudent').then((m) => ({
+        default: m.TeachingAssistantTasksStudent
+      }))
+    )
+  : null;
+
+const RouteLoadingFallback = () => (
+  <div className="auth-loading">
+    <div className="spinner" />
+    <p>Loading…</p>
+  </div>
+);
 
 export const AppRouter: React.FC = () => {
   if (isStudentMode()) {
     const { mode } = parseRouteParams();
-    if (mode === 'feeling') {
-      return <StudentFeelingSession />;
-    }
-    if (mode === 'taTasks') {
-      return <TeachingAssistantTasksStudent />;
-    }
-    return <StudentJoinPage />;
+    return (
+      <Suspense fallback={<RouteLoadingFallback />}>
+        {mode === 'feeling' ? (
+          <StudentFeelingSession />
+        ) : mode === 'taTasks' && TeachingAssistantTasksStudent ? (
+          <TeachingAssistantTasksStudent />
+        ) : (
+          <StudentJoinPage />
+        )}
+      </Suspense>
+    );
   }
 
   return (
-    <AuthGate>
+    <Suspense fallback={<RouteLoadingFallback />}>
       <TeacherInterface />
-    </AuthGate>
+    </Suspense>
   );
 };

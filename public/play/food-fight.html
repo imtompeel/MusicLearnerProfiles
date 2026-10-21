@@ -1,0 +1,2094 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Wilson Stuart — Canteen Chaos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ws-blue: #1a4799;
+      --ws-red: #ee2a35;
+      --ketchup: #ee2a35;
+      --custard: #f4d35e;
+      --blue: #1a4799;
+      --ink: #12244f;
+      --cream: #ffffff;
+      --panel: rgba(18, 36, 79, 0.86);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      background: #0d1f4a;
+      color: var(--cream);
+      font-family: "Nunito", sans-serif;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body { min-height: 100%; height: 100%; }
+
+    html { height: 100%; }
+
+    canvas#stage {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .top {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: start;
+      gap: 0.6rem;
+      padding: 0.7rem 0.7rem 0;
+    }
+
+    .side {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .side.right { justify-content: flex-end; }
+
+    .who {
+      font-family: "Bungee", sans-serif;
+      font-size: clamp(1rem, 2.6vw, 1.55rem);
+      line-height: 1;
+      padding: 0.4rem 0.65rem;
+      border: 3px solid #fff;
+      border-radius: 12px;
+      background: var(--team, var(--ws-red));
+      color: var(--team-ink, #fff);
+    }
+
+    .meters { display: flex; gap: 0.4rem; }
+
+    .meter {
+      min-width: 5.4rem;
+      padding: 0.32rem 0.55rem 0.36rem;
+      background: var(--panel);
+      border: 3px solid #fff;
+      border-radius: 12px;
+      box-shadow: 3px 3px 0 rgba(0,0,0,0.25);
+    }
+
+    .meter span {
+      display: block;
+      font-size: 0.62rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      opacity: 0.75;
+    }
+
+    .meter b {
+      font-family: "Bungee", sans-serif;
+      font-size: clamp(1.1rem, 3vw, 1.7rem);
+      line-height: 1;
+      color: #fff;
+    }
+
+    .meter.teacher b { color: var(--custard); }
+    .meter.combo b { color: #ff8a3c; }
+    .meter.menu b { color: #8fd46a; }
+
+    .clock {
+      min-width: 6.2rem;
+      text-align: center;
+      padding: 0.35rem 0.7rem;
+      background: var(--panel);
+      border: 3px solid #fff;
+      border-radius: 14px;
+    }
+
+    .brand-clock {
+      display: grid;
+      justify-items: center;
+      gap: 0.35rem;
+    }
+
+    .hud-logo {
+      height: clamp(36px, 6vh, 52px);
+      width: auto;
+      background: #fff;
+      padding: 0.2rem 0.4rem;
+      border-radius: 8px;
+      box-shadow: 3px 3px 0 rgba(0,0,0,0.25);
+    }
+
+    .clock span {
+      display: block;
+      font-size: 0.62rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      opacity: 0.75;
+    }
+
+    .clock b {
+      font-family: "Bungee", sans-serif;
+      font-size: clamp(1.5rem, 4vw, 2.2rem);
+      line-height: 1;
+      color: var(--custard);
+    }
+
+    .trays {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0.55rem;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.2rem;
+      padding: 0 0.55rem;
+      pointer-events: none;
+    }
+
+    .tray {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.4rem 0.45rem 0.45rem;
+      background: var(--panel);
+      border: 3px solid #fff;
+      border-radius: 18px;
+      box-shadow: 4px 4px 0 rgba(0,0,0,0.25);
+      pointer-events: auto;
+      min-width: 0;
+    }
+
+    .tray { border-color: var(--team, #fff); }
+
+    .tray-label {
+      flex: 0 0 auto;
+      font-family: "Bungee", sans-serif;
+      font-size: clamp(0.58rem, 1.3vw, 0.78rem);
+      line-height: 1.1;
+      text-align: center;
+      padding: 0 0.2rem;
+    }
+
+    .tray-label { color: var(--team-pop, #fff); }
+
+    .tray-label small {
+      display: block;
+      font-family: "Nunito", sans-serif;
+      font-size: 0.78em;
+      letter-spacing: 0.06em;
+      color: #fff;
+      opacity: 0.7;
+      margin-top: 0.12rem;
+    }
+
+    .menu {
+      display: flex;
+      gap: 0.3rem;
+      flex: 1;
+      min-width: 0;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+
+    .menu::-webkit-scrollbar { display: none; }
+
+    .food-btn {
+      appearance: none;
+      flex: 1 0 auto;
+      min-width: 3.5rem;
+      min-height: 4.5rem;
+      padding: 0.28rem 0.2rem 0.3rem;
+      border: 3px solid transparent;
+      border-radius: 12px;
+      background: rgba(255, 246, 228, 0.12);
+      color: var(--cream);
+      cursor: pointer;
+      font: inherit;
+      display: grid;
+      justify-items: center;
+      gap: 0.12rem;
+    }
+
+    .food-btn:active { transform: scale(0.96); }
+
+    .food-btn.picked {
+      background: #fff6e4;
+      color: var(--ink);
+    }
+
+    .tray .food-btn.picked {
+      border-color: var(--team, var(--ws-red));
+      box-shadow: 0 0 0 2px var(--team, #ee2a35);
+    }
+
+    .food-dot {
+      display: block;
+      font-style: normal;
+      width: 1.7rem;
+      height: 1.7rem;
+      border-radius: 50%;
+      border: 3px solid var(--rim);
+      background: var(--fill);
+      box-shadow: inset -3px -2px 0 rgba(0,0,0,0.12), inset 2px 2px 0 rgba(255,255,255,0.35);
+    }
+
+    .food-btn[data-food="sausage"] .food-dot {
+      border-radius: 999px;
+      width: 2.1rem;
+      height: 0.95rem;
+      margin-top: 0.35rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .food-btn[data-food="peas"] .food-dot {
+      box-shadow:
+        inset -3px -2px 0 rgba(0,0,0,0.12),
+        6px 3px 0 -3px var(--fill),
+        -5px 5px 0 -3px var(--fill);
+    }
+
+    .food-btn span {
+      font-weight: 800;
+      font-size: clamp(0.58rem, 1.1vw, 0.72rem);
+    }
+
+    .food-btn.used {
+      box-shadow: inset 0 0 0 2px rgba(143, 212, 106, 0.7);
+    }
+
+    .food-btn.used::after {
+      content: "✓";
+      position: absolute;
+      top: 2px;
+      right: 4px;
+      font-size: 0.72rem;
+      font-weight: 900;
+      color: #4f9d3a;
+    }
+
+    .food-btn { position: relative; }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      display: grid;
+      place-items: center;
+      padding: 1.5rem;
+      overflow: auto;
+      background:
+        radial-gradient(ellipse at 50% 18%, rgba(26, 71, 153, 0.35), transparent 50%),
+        rgba(10, 22, 56, 0.78);
+      backdrop-filter: blur(4px);
+    }
+
+    .overlay.hidden { display: none; }
+
+    .card {
+      width: min(760px, 100%);
+      text-align: center;
+      padding: 1.6rem 1.4rem 1.5rem;
+      background: #fff;
+      color: var(--ink);
+      border: 6px solid var(--ws-blue);
+      border-radius: 28px;
+      box-shadow: 10px 12px 0 rgba(18, 36, 79, 0.28);
+      margin: auto;
+    }
+
+    .brand-logo {
+      display: block;
+      width: min(420px, 82%);
+      height: auto;
+      margin: 0 auto 0.85rem;
+    }
+
+    .academy {
+      display: inline-block;
+      margin: 0.15rem 0 0.85rem;
+      padding: 0.28rem 0.9rem;
+      background: var(--ws-red);
+      color: #fff;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      font-size: clamp(0.85rem, 2vw, 1.05rem);
+    }
+
+    .high-board {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr 1fr;
+      gap: 0.45rem;
+      margin: 0 0 1rem;
+      padding: 0.55rem 0.5rem 0.6rem;
+      background: #eef3ff;
+      border: 3px solid var(--ws-blue);
+      border-radius: 16px;
+    }
+
+    .high-board .best,
+    .high-board .side-hs {
+      padding: 0.2rem 0.25rem;
+    }
+
+    .high-board span {
+      display: block;
+      font-size: 0.68rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-weight: 800;
+      color: var(--ws-blue);
+    }
+
+    .high-board b {
+      display: block;
+      font-family: "Bungee", sans-serif;
+      font-size: clamp(1.2rem, 3.4vw, 1.8rem);
+      line-height: 1;
+      color: var(--ws-blue);
+    }
+
+    .high-board .best b { color: var(--ws-red); }
+
+    .card h1 {
+      font-family: "Bungee", sans-serif;
+      font-size: clamp(2rem, 8vw, 4rem);
+      line-height: 0.9;
+      color: var(--ws-red);
+      text-shadow: 3px 3px 0 #d6e2ff;
+    }
+
+    .card h2 {
+      font-family: "Bungee", sans-serif;
+      font-size: clamp(1.5rem, 5vw, 2.5rem);
+      color: var(--ws-blue);
+    }
+
+    .card p {
+      margin: 0.85rem auto 1.1rem;
+      max-width: 36rem;
+      font-size: clamp(1rem, 2.4vw, 1.2rem);
+      font-weight: 800;
+      line-height: 1.35;
+    }
+
+    .rules {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.6rem;
+      margin: 0 0 1.2rem;
+    }
+
+    .rule {
+      padding: 0.7rem 0.45rem;
+      background: rgba(255,255,255,0.55);
+      border: 3px solid var(--ws-blue);
+      border-radius: 16px;
+      font-size: clamp(0.78rem, 1.8vw, 0.95rem);
+      font-weight: 800;
+    }
+
+    .rule b {
+      display: block;
+      font-family: "Bungee", sans-serif;
+      font-size: 1.05em;
+      margin-bottom: 0.15rem;
+    }
+
+    .sides {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 0.6rem;
+      margin-bottom: 1.1rem;
+    }
+
+    .seat {
+      padding: 0.7rem 0.4rem;
+      border: 3px solid var(--team, var(--ws-blue));
+      border-radius: 16px;
+      font-weight: 800;
+      font-size: clamp(0.85rem, 2vw, 1rem);
+      background: var(--team-pale, #eef3ff);
+    }
+
+    .swatches {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-top: 0.55rem;
+      pointer-events: auto;
+    }
+
+    .swatch {
+      appearance: none;
+      width: 2.7rem;
+      height: 2.7rem;
+      min-width: 2.7rem;
+      min-height: 2.7rem;
+      padding: 0;
+      border-radius: 50%;
+      border: 3px solid #12244f;
+      background: var(--swatch);
+      cursor: pointer;
+    }
+
+    .swatch.picked {
+      box-shadow: 0 0 0 4px #fff, 0 0 0 7px #12244f;
+    }
+
+    .swatch.taken,
+    .swatch:disabled {
+      filter: grayscale(1);
+      opacity: 0.32;
+      cursor: default;
+      box-shadow: none;
+      pointer-events: none;
+    }
+    .seat b {
+      display: block;
+      font-family: "Bungee", sans-serif;
+      margin-bottom: 0.15rem;
+    }
+
+    .seat-vs {
+      font-family: "Bungee", sans-serif;
+      color: var(--ws-red);
+    }
+
+    .versus {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 0.7rem;
+      margin-bottom: 0.7rem;
+    }
+
+    .versus .col {
+      padding: 0.7rem 0.4rem;
+      border: 3px solid var(--team, var(--ws-blue));
+      border-radius: 16px;
+      background: var(--team-pale, #eef3ff);
+    }
+
+    .versus b {
+      display: block;
+      font-family: "Bungee", sans-serif;
+      font-size: clamp(1.8rem, 5vw, 2.8rem);
+      line-height: 1;
+    }
+
+    .versus span {
+      font-family: "Bungee", sans-serif;
+      font-size: 0.85rem;
+    }
+
+    .versus .mid {
+      font-family: "Bungee", sans-serif;
+      color: var(--ws-red);
+    }
+
+    .big-btn {
+      pointer-events: auto;
+      appearance: none;
+      border: 4px solid var(--ws-blue);
+      background: var(--ws-red);
+      color: #fff;
+      font-family: "Bungee", sans-serif;
+      font-size: clamp(1.1rem, 3.2vw, 1.55rem);
+      padding: 0.85rem 1.6rem;
+      border-radius: 18px;
+      min-width: 15rem;
+      min-height: 4.3rem;
+      box-shadow: 0 6px 0 #9a1520;
+      cursor: pointer;
+    }
+
+    .big-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #9a1520; }
+
+    .big-btn:disabled {
+      pointer-events: none;
+      opacity: 0.45;
+      transform: none;
+      box-shadow: 0 6px 0 #9a1520;
+      cursor: default;
+    }
+
+    .ghost {
+      margin-top: 0.75rem;
+      background: #fff;
+      color: var(--ws-blue);
+      box-shadow: 0 6px 0 #9aaed8;
+    }
+
+    @media (max-width: 560px) {
+      .rules, .sides, .high-board { grid-template-columns: 1fr; }
+      .seat-vs { display: none; }
+      .meters { flex-wrap: wrap; }
+      .who { width: 100%; text-align: center; }
+    }
+
+    @media (max-height: 900px) {
+      .overlay { padding: 0.55rem; }
+      .card { padding: 0.7rem 0.85rem 0.75rem; }
+      .brand-logo { width: min(220px, 46%); margin-bottom: 0.35rem; }
+      .card h1 { font-size: clamp(1.5rem, 5vh, 2.3rem); }
+      .academy { margin-bottom: 0.4rem; }
+      .high-board { margin-bottom: 0.45rem; padding: 0.35rem 0.4rem; }
+      .card p { margin: 0.4rem auto 0.5rem; font-size: 0.92rem; }
+      .sides { margin-bottom: 0.45rem; gap: 0.4rem; }
+      .seat { padding: 0.4rem 0.3rem; }
+      .swatch { width: 2.05rem; height: 2.05rem; min-width: 2.05rem; min-height: 2.05rem; }
+      .rules { gap: 0.35rem; margin-bottom: 0.5rem; }
+      .rule { padding: 0.4rem 0.3rem; }
+      .big-btn { min-height: 3.1rem; padding: 0.5rem 1rem; font-size: 1.05rem; }
+      .hud-logo { height: 32px; }
+      .top { padding-top: 0.35rem; }
+      .food-btn { min-width: 2.7rem; min-height: 3.15rem; padding: 0.16rem 0.12rem; }
+      .food-dot { width: 1.25rem; height: 1.25rem; }
+      .trays { bottom: 0.3rem; }
+    }
+
+    @media (max-height: 900px) and (orientation: landscape) {
+      #title .card {
+        width: min(1040px, 100%);
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        column-gap: 0.9rem;
+        align-items: center;
+      }
+      #title .brand-logo,
+      #title h1,
+      #title .academy,
+      #title .high-board,
+      #title p { grid-column: 1; }
+      #title .sides,
+      #title .rules,
+      #title .big-btn { grid-column: 2; justify-self: stretch; }
+      #title .brand-logo { width: min(280px, 70%); }
+      #title .rules { grid-template-columns: repeat(3, 1fr); margin-bottom: 0.4rem; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="stage"></canvas>
+
+  <div class="hud" id="hud" hidden>
+    <div class="top">
+      <div class="side" id="side0">
+        <div class="who" id="who0">RED</div>
+        <div class="meters">
+          <div class="meter"><span>Score</span><b id="score0">0</b></div>
+          <div class="meter teacher"><span>Teachers</span><b id="teach0">0</b></div>
+          <div class="meter combo"><span>Combo</span><b id="combo0">x1</b></div>
+          <div class="meter menu"><span>Menu</span><b id="menuMeter0">0/8</b></div>
+        </div>
+      </div>
+      <div class="brand-clock">
+        <img class="hud-logo" src="wilson-stuart-logo.png" alt="Wilson Stuart School" />
+        <div class="clock"><span>Time</span><b id="timeEl">60</b></div>
+      </div>
+      <div class="side right" id="side1">
+        <div class="meters">
+          <div class="meter"><span>Score</span><b id="score1">0</b></div>
+          <div class="meter teacher"><span>Teachers</span><b id="teach1">0</b></div>
+          <div class="meter combo"><span>Combo</span><b id="combo1">x1</b></div>
+          <div class="meter menu"><span>Menu</span><b id="menuMeter1">0/8</b></div>
+        </div>
+        <div class="who" id="who1">BLUE</div>
+      </div>
+    </div>
+    <div class="trays">
+      <div class="tray" id="tray0">
+        <div class="tray-label" id="trayLabel0">RED<small>menu</small></div>
+        <div class="menu" id="menu0"></div>
+      </div>
+      <div class="tray" id="tray1">
+        <div class="tray-label" id="trayLabel1">BLUE<small>menu</small></div>
+        <div class="menu" id="menu1"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="title">
+    <div class="card">
+      <img class="brand-logo" src="wilson-stuart-logo.png" alt="Wilson Stuart School" />
+      <h1>FOOD FIGHT</h1>
+      <div class="academy">Wilson Stuart Canteen</div>
+      <div class="high-board" id="highBoard">
+        <div class="best"><span>High score</span><b id="highBest">0</b></div>
+        <div class="side-hs"><span>Best left</span><b id="highRed">0</b></div>
+        <div class="side-hs"><span>Best right</span><b id="highBlue">0</b></div>
+      </div>
+      <p>Two players, one canteen. Stand on your side of the telly, pick a dinner, and splat anything that walks past. Teachers are worth stacks, mixing the menu pays extra, don’t hit your bestie — and if the dinner lady marches your way, cover her before she gets you.</p>
+      <div class="sides">
+        <div class="seat" id="seat0">
+          <b id="seatName0">RED — LEFT</b>
+          Tap the left half
+          <div class="swatches" id="swatch0"></div>
+        </div>
+        <div class="seat-vs">VS</div>
+        <div class="seat" id="seat1">
+          <b id="seatName1">BLUE — RIGHT</b>
+          Tap the right half
+          <div class="swatches" id="swatch1"></div>
+        </div>
+      </div>
+      <div class="rules">
+        <div class="rule"><b>PUPIL</b>15 points</div>
+        <div class="rule"><b>TEACHER</b>80 points</div>
+        <div class="rule"><b>HEAD</b>160 points</div>
+        <div class="rule"><b>BESTIE</b>−100 · don’t splat your pal</div>
+        <div class="rule"><b>DINNER LADY</b>cover her or she docks you · each visit she’s tougher</div>
+        <div class="rule"><b>MIX IT</b>each new dinner boosts every hit</div>
+      </div>
+      <button type="button" class="big-btn" id="btnPlay">START THE RIOT</button>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="over">
+    <div class="card">
+      <img class="brand-logo" src="wilson-stuart-logo.png" alt="Wilson Stuart School" />
+      <h2 id="overTitle">Dinner’s over</h2>
+      <div class="versus">
+        <div class="col" id="overCol0"><b id="overRed">0</b><span id="overName0">RED</span></div>
+        <div class="mid">VS</div>
+        <div class="col" id="overCol1"><b id="overBlue">0</b><span id="overName1">BLUE</span></div>
+      </div>
+      <p id="overText"></p>
+      <button type="button" class="big-btn" id="btnAgain">REMATCH</button>
+      <button type="button" class="big-btn ghost" id="btnHome">BACK TO MENU</button>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="paused">
+    <div class="card">
+      <h2>Paused</h2>
+      <p>Spacebar to carry on — or tap resume.</p>
+      <button type="button" class="big-btn" id="btnResume">RESUME</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("stage");
+    const ctx = canvas.getContext("2d");
+    const hud = document.getElementById("hud");
+    const title = document.getElementById("title");
+    const over = document.getElementById("over");
+    const pausedEl = document.getElementById("paused");
+
+    const FOODS = [
+      { name: "mash", label: "Mash", color: "#f3e6b4", rim: "#c9b06a", r: 18 },
+      { name: "peas", label: "Peas", color: "#6aaa3c", rim: "#2f6d1c", r: 12 },
+      { name: "jelly", label: "Jelly", color: "#e8488c", rim: "#9a1858", r: 16 },
+      { name: "custard", label: "Custard", color: "#f5d04a", rim: "#c39210", r: 17 },
+      { name: "beans", label: "Beans", color: "#d4531c", rim: "#8a2c0c", r: 15 },
+      { name: "sponge", label: "Sponge", color: "#f2a0b8", rim: "#c45a78", r: 16 },
+      { name: "sausage", label: "Sausage", color: "#c46a3a", rim: "#7a3818", r: 14 },
+      { name: "yoghurt", label: "Yoghurt", color: "#f7f2e4", rim: "#c8bca4", r: 15 }
+    ];
+
+    const PUPIL_JUMPERS = ["#ee2a35", "#1a4799", "#2f8a3c", "#7a3cb0", "#d46a12"];
+    const PUPIL_HAIR = ["#2a1a10", "#5a3310", "#c48a28", "#1a1a1a", "#8a4a20", "#d8c4a0"];
+    const TEACHER_JACKETS = ["#2c3a4a", "#4a2c28", "#3a4a32", "#3a3050"];
+    const NAMES = ["Ash", "Bea", "Cam", "Dee", "Eli", "Fay", "Gus", "Ivy", "Jed", "Kim", "Len", "Mo", "Ned", "Ola", "Pip", "Rae", "Sid", "Tess"];
+
+    const COLOURS = [
+      { id: "red", name: "RED", hex: "#ee2a35", pop: "#ff8a90", ink: "#fff", pale: "#ffd2d5", flash: "238,42,53", tint: "rgba(238,42,53,0.12)" },
+      { id: "blue", name: "BLUE", hex: "#1a4799", pop: "#9db8ff", ink: "#fff", pale: "#d6e2ff", flash: "26,71,153", tint: "rgba(26,71,153,0.12)" },
+      { id: "green", name: "GREEN", hex: "#2e8b3a", pop: "#8fd46a", ink: "#fff", pale: "#d4f0d6", flash: "46,139,58", tint: "rgba(46,139,58,0.12)" },
+      { id: "yellow", name: "YELLOW", hex: "#e6b800", pop: "#ffe566", ink: "#12244f", pale: "#fff4b8", flash: "230,184,0", tint: "rgba(230,184,0,0.14)" },
+      { id: "orange", name: "ORANGE", hex: "#e36b12", pop: "#ffb46a", ink: "#fff", pale: "#ffe0c4", flash: "227,107,18", tint: "rgba(227,107,18,0.12)" },
+      { id: "purple", name: "PURPLE", hex: "#7a3cb0", pop: "#d2a8ff", ink: "#fff", pale: "#eedcff", flash: "122,60,176", tint: "rgba(122,60,176,0.12)" }
+    ];
+
+    const PLAYERS = [
+      { id: 0, selectedFood: 0 },
+      { id: 1, selectedFood: 2 }
+    ];
+
+    const TEAM_KEY = "ws-canteen-chaos-teams";
+
+    function colourById(id) {
+      return COLOURS.find(c => c.id === id) || COLOURS[0];
+    }
+
+    function paintTeam(el, c) {
+      if (!el) return;
+      el.style.setProperty("--team", c.hex);
+      el.style.setProperty("--team-pop", c.pop);
+      el.style.setProperty("--team-ink", c.ink);
+      el.style.setProperty("--team-pale", c.pale);
+    }
+
+    function updateSwatchLocks() {
+      PLAYERS.forEach(player => {
+        const other = PLAYERS[1 - player.id];
+        const box = document.getElementById("swatch" + player.id);
+        if (!box) return;
+        [...box.children].forEach(btn => {
+          const taken = !!(other.colourId && btn.dataset.colour === other.colourId);
+          btn.classList.toggle("taken", taken);
+          btn.disabled = taken;
+        });
+      });
+    }
+
+    function applyTeam(player, colourId, persist) {
+      const other = PLAYERS[1 - player.id];
+      if (other && other.colourId && colourId === other.colourId) return;
+      const c = colourById(colourId);
+      player.colourId = c.id;
+      player.name = c.name;
+      player.color = c.hex;
+      player.pop = c.pop;
+      player.ink = c.ink;
+      player.flash = c.flash;
+      player.tint = c.tint;
+      const who = document.getElementById("who" + player.id);
+      if (who) who.textContent = c.name;
+      paintTeam(who, c);
+      paintTeam(document.getElementById("side" + player.id), c);
+      paintTeam(document.getElementById("tray" + player.id), c);
+      const label = document.getElementById("trayLabel" + player.id);
+      if (label) label.innerHTML = `${c.name}<small>menu</small>`;
+      paintTeam(document.getElementById("seat" + player.id), c);
+      const seatName = document.getElementById("seatName" + player.id);
+      if (seatName) seatName.textContent = c.name + (player.id === 0 ? " — LEFT" : " — RIGHT");
+      paintTeam(document.getElementById("overCol" + player.id), c);
+      const overName = document.getElementById("overName" + player.id);
+      if (overName) overName.textContent = c.name;
+      const box = document.getElementById("swatch" + player.id);
+      if (box) {
+        [...box.children].forEach(btn => btn.classList.toggle("picked", btn.dataset.colour === c.id));
+      }
+      updateSwatchLocks();
+      if (persist !== false) {
+        try {
+          localStorage.setItem(TEAM_KEY, JSON.stringify({
+            left: PLAYERS[0].colourId || "red",
+            right: PLAYERS[1].colourId || "blue"
+          }));
+        } catch (err) { /* ignore */ }
+      }
+    }
+
+    function buildSwatches() {
+      PLAYERS.forEach(player => {
+        const box = document.getElementById("swatch" + player.id);
+        box.innerHTML = "";
+        COLOURS.forEach(c => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "swatch";
+          btn.dataset.colour = c.id;
+          btn.style.setProperty("--swatch", c.hex);
+          btn.setAttribute("aria-label", c.name);
+          btn.addEventListener("pointerdown", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            audio.unlock();
+            audio.beep(380, 0.07, "square", 0.05);
+            applyTeam(player, c.id);
+          });
+          box.appendChild(btn);
+        });
+      });
+    }
+
+    function restoreTeams() {
+      let left = "red";
+      let right = "blue";
+      try {
+        const saved = JSON.parse(localStorage.getItem(TEAM_KEY) || "{}");
+        if (saved.left) left = saved.left;
+        if (saved.right) right = saved.right;
+      } catch (err) { /* ignore */ }
+      if (left === right) {
+        right = (COLOURS.find(c => c.id !== left) || COLOURS[1]).id;
+      }
+      applyTeam(PLAYERS[0], left, false);
+      applyTeam(PLAYERS[1], right, false);
+      updateSwatchLocks();
+    }
+
+    let W = 0, H = 0, dpr = 1;
+    let mode = "title";
+    let paused = false;
+    let last = 0;
+    let spawnT = 0;
+    let friendWait = 0;
+    let ladyWait = 0;
+    let ladyWave = 0;
+    let shake = 0;
+    let flash = 0;
+    let flashColor = "244,211,94";
+    let lockUntil = 0;
+
+    const state = {
+      time: 60,
+      people: [],
+      shots: [],
+      bits: [],
+      pops: [],
+      splats: []
+    };
+
+    function blankStats() {
+      return { score: 0, teachers: 0, combo: 1, bestCombo: 1, hits: 0, friends: 0, comboT: 0, throwCool: 0, foodsUsed: new Set() };
+    }
+
+    function varietyMult(player) {
+      const n = player.foodsUsed.size;
+      return n <= 1 ? 1 : 1 + (n - 1) * 0.5;
+    }
+
+    PLAYERS.forEach(p => Object.assign(p, blankStats()));
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth;
+      H = window.innerHeight;
+      canvas.width = Math.floor(W * dpr);
+      canvas.height = Math.floor(H * dpr);
+      canvas.style.width = W + "px";
+      canvas.style.height = H + "px";
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    window.addEventListener("resize", resize);
+    resize();
+
+    const audio = {
+      ctx: null,
+      unlock() {
+        if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        if (this.ctx.state === "suspended") this.ctx.resume();
+      },
+      beep(freq, dur, type, vol, slide) {
+        if (!this.ctx) return;
+        const t = this.ctx.currentTime;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = type || "square";
+        o.frequency.setValueAtTime(freq, t);
+        if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
+        g.gain.setValueAtTime(vol || 0.08, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        o.connect(g); g.connect(this.ctx.destination);
+        o.start(t); o.stop(t + dur);
+      },
+      throw() { this.beep(220, 0.12, "triangle", 0.05, 90); },
+      splat() { this.beep(90, 0.16, "sawtooth", 0.07, 40); },
+      teacher() {
+        this.beep(520, 0.12, "square", 0.07);
+        setTimeout(() => this.beep(690, 0.16, "square", 0.07), 80);
+      },
+      friend() {
+        this.beep(280, 0.14, "sine", 0.07, 140);
+        setTimeout(() => this.beep(160, 0.2, "sine", 0.06, 80), 90);
+      },
+      lady() {
+        this.beep(180, 0.18, "square", 0.08);
+        setTimeout(() => this.beep(140, 0.22, "square", 0.07), 100);
+      },
+      covered() {
+        this.beep(440, 0.1, "square", 0.07);
+        setTimeout(() => this.beep(660, 0.16, "square", 0.07), 80);
+      }
+    };
+
+    function rand(a, b) { return a + Math.random() * (b - a); }
+    function pick(arr) { return arr[(Math.random() * arr.length) | 0]; }
+    function clamp(n, a, b) { return Math.max(a, Math.min(b, n)); }
+    function midX() { return W / 2; }
+    function playerAt(x) { return x < midX() ? PLAYERS[0] : PLAYERS[1]; }
+
+    function playfield() {
+      let top = 0;
+      let bottom = 0;
+      if (hud && !hud.hidden) {
+        const topEl = hud.querySelector(".top");
+        const trays = hud.querySelector(".trays");
+        if (topEl) top = topEl.getBoundingClientRect().bottom;
+        if (trays) bottom = Math.max(0, H - trays.getBoundingClientRect().top);
+      }
+      const y = top + 6;
+      const h = Math.max(160, H - y - bottom - 8);
+      return { y, h };
+    }
+
+    function lanes() {
+      const pf = playfield();
+      return [
+        { y: pf.y + pf.h * 0.50, z: 0.72, speed: 48, pf },
+        { y: pf.y + pf.h * 0.72, z: 0.86, speed: 70, pf },
+        { y: pf.y + pf.h * 0.93, z: 1.00, speed: 92, pf }
+      ];
+    }
+
+    function syncActor(p) {
+      const pf = playfield();
+      if (p.kind === "dinnerlady") {
+        p.h = Math.min(170, pf.h * 0.24);
+        p.w = p.h * 0.58;
+        return;
+      }
+      const lane = lanes()[p.lane] || lanes()[1];
+      p.h = pf.h * 0.16 * lane.z * (p.kindMul || 1);
+      p.w = p.h * (p.mobility === "wheelchair" ? 0.82 : p.mobility === "walker" ? 0.64 : 0.55);
+      p.y = lane.y;
+      p.z = lane.z;
+    }
+
+    function makePerson(force) {
+      const allLanes = lanes();
+      const laneIndex = (Math.random() * allLanes.length) | 0;
+      const lane = allLanes[laneIndex];
+      const roll = Math.random();
+      let kind = "pupil";
+      if (force) kind = force;
+      else if (roll > 0.90) kind = "friend";
+      else if (roll > 0.84) kind = "head";
+      else if (roll > 0.64) kind = "teacher";
+
+      if (kind === "friend" && state.people.some(p => p.kind === "friend" && p.hit <= 0)) {
+        kind = "pupil";
+      }
+
+      const dir = Math.random() < 0.5 ? 1 : -1;
+      const kindMul = kind === "head" ? 1.18 : kind === "teacher" ? 1.08 : kind === "friend" ? 1.02 : rand(0.88, 1.05);
+      let mobility = "none";
+      if (kind === "pupil" || kind === "friend") {
+        const m = Math.random();
+        if (m > 0.68) mobility = "wheelchair";
+        else if (m > 0.48) mobility = "walker";
+      }
+      const jumper = kind === "friend"
+        ? "#ff5a8a"
+        : kind === "pupil" ? pick(PUPIL_JUMPERS) : pick(TEACHER_JACKETS);
+      const speedMul = kind === "head" ? 0.55 : kind === "teacher" ? 0.7 : kind === "friend" ? 0.62 : rand(0.85, 1.2);
+      const mobilityMul = mobility === "wheelchair" ? 0.72 : mobility === "walker" ? 0.55 : 1;
+      const person = {
+        kind,
+        kindMul,
+        lane: laneIndex,
+        mobility,
+        name: kind === "head" ? "The Head" : kind === "teacher" ? pick(["Mr Nash", "Ms Cole", "Mr Ade", "Miss Bell", "Mrs Khan", "Mr Price"]) : kind === "friend" ? "Bestie" : pick(NAMES),
+        x: 0,
+        y: lane.y,
+        z: lane.z,
+        vx: dir * lane.speed * speedMul * mobilityMul,
+        w: 40,
+        h: 80,
+        hair: pick(PUPIL_HAIR),
+        jumper,
+        shirt: kind === "head" ? "#1a1a1a" : "#f3efe6",
+        walk: rand(0, Math.PI * 2),
+        hit: 0,
+        gone: false
+      };
+      syncActor(person);
+      person.x = dir > 0 ? -person.w - 20 : W + person.w + 20;
+      return person;
+    }
+
+    function makeDinnerLady(target) {
+      const pf = playfield();
+      const left = target === 0;
+      const wave = ladyWave;
+      const lady = {
+        kind: "dinnerlady",
+        mobility: "none",
+        name: pick(["Mrs Cook", "Mrs Fry", "Mrs Potts", "Mrs Gravy"]),
+        target,
+        wave,
+        cover: 0,
+        need: Math.min(8, 3 + wave),
+        stun: Math.max(0.12, 0.32 - wave * 0.04),
+        stains: [],
+        x: left ? rand(W * 0.16, W * 0.38) : rand(W * 0.62, W * 0.84),
+        y: pf.y + pf.h * 0.40,
+        z: 1.08,
+        vx: 0,
+        vy: pf.h * (0.075 + wave * 0.02),
+        w: 40,
+        h: 80,
+        hair: "#5a3310",
+        jumper: "#f4f0e8",
+        shirt: "#ee2a35",
+        walk: 0,
+        hit: 0,
+        gone: false,
+        defeated: false
+      };
+      syncActor(lady);
+      return lady;
+    }
+
+    function resetGame() {
+      Object.assign(state, {
+        time: 60,
+        people: [],
+        shots: [],
+        bits: [],
+        pops: [],
+        splats: []
+      });
+      PLAYERS.forEach(p => Object.assign(p, blankStats()));
+      spawnT = 0.2;
+      friendWait = 0;
+      ladyWait = 0;
+      ladyWave = 0;
+      shake = 0;
+      flash = 0;
+      for (let i = 0; i < 6; i++) {
+        const p = makePerson(i === 0 ? "teacher" : i === 3 ? "friend" : "pupil");
+        if (i === 1) { p.mobility = "wheelchair"; p.w = p.h * 0.82; }
+        if (i === 2) { p.mobility = "walker"; p.w = p.h * 0.64; }
+        p.x = rand(W * 0.08, W * 0.92);
+        state.people.push(p);
+      }
+      syncHud();
+    }
+
+    function startGame() {
+      if (performance.now() < lockUntil) return;
+      audio.unlock();
+      resetGame();
+      paused = false;
+      pausedEl.classList.add("hidden");
+      mode = "play";
+      title.classList.add("hidden");
+      over.classList.add("hidden");
+      hud.hidden = false;
+    }
+
+    function setPaused(on) {
+      if (mode !== "play") return;
+      paused = on;
+      pausedEl.classList.toggle("hidden", !paused);
+    }
+
+    function togglePause() {
+      if (mode !== "play") return;
+      setPaused(!paused);
+    }
+
+    function lockEndButtons() {
+      const again = document.getElementById("btnAgain");
+      const home = document.getElementById("btnHome");
+      again.disabled = true;
+      home.disabled = true;
+      const tick = () => {
+        const left = Math.ceil((lockUntil - performance.now()) / 1000);
+        if (left <= 0) {
+          again.disabled = false;
+          home.disabled = false;
+          again.textContent = "REMATCH";
+          return;
+        }
+        again.textContent = "WAIT " + left;
+        requestAnimationFrame(tick);
+      };
+      again.textContent = "WAIT 5";
+      requestAnimationFrame(tick);
+    }
+
+    const HS_KEY = "ws-canteen-chaos-high";
+
+    function loadHigh() {
+      try {
+        const data = JSON.parse(localStorage.getItem(HS_KEY) || "{}");
+        return {
+          best: Number(data.best) || 0,
+          red: Number(data.red) || 0,
+          blue: Number(data.blue) || 0
+        };
+      } catch (err) {
+        return { best: 0, red: 0, blue: 0 };
+      }
+    }
+
+    function renderHigh() {
+      const hs = loadHigh();
+      document.getElementById("highBest").textContent = hs.best.toLocaleString("en-GB");
+      document.getElementById("highRed").textContent = hs.red.toLocaleString("en-GB");
+      document.getElementById("highBlue").textContent = hs.blue.toLocaleString("en-GB");
+    }
+
+    function saveHigh(redScore, blueScore) {
+      const hs = loadHigh();
+      const prevBest = hs.best;
+      hs.red = Math.max(hs.red, redScore);
+      hs.blue = Math.max(hs.blue, blueScore);
+      hs.best = Math.max(hs.best, redScore, blueScore);
+      try { localStorage.setItem(HS_KEY, JSON.stringify(hs)); } catch (err) { /* ignore */ }
+      renderHigh();
+      return hs.best > prevBest;
+    }
+
+    function endGame() {
+      mode = "over";
+      paused = false;
+      pausedEl.classList.add("hidden");
+      hud.hidden = true;
+      lockUntil = performance.now() + 5000;
+      lockEndButtons();
+      over.classList.remove("hidden");
+      const red = PLAYERS[0];
+      const blue = PLAYERS[1];
+      const newBest = saveHigh(red.score, blue.score);
+      document.getElementById("overRed").textContent = red.score.toLocaleString("en-GB");
+      document.getElementById("overBlue").textContent = blue.score.toLocaleString("en-GB");
+      const draw = red.score === blue.score;
+      const winner = red.score > blue.score ? red : blue;
+      document.getElementById("overTitle").textContent = newBest
+        ? "New high score"
+        : draw ? "Dinner draw" : winner.name + " wins";
+      document.getElementById("overText").textContent = draw
+        ? `Even stevens — ${red.hits} hits on the left, ${blue.hits} on the right.`
+        : `${winner.name} landed ${winner.hits} hits, used ${winner.foodsUsed.size} dinners, and splattered ${winner.teachers} staff. Best combo x${winner.bestCombo}${winner.friends ? ` · oops, ${winner.friends} bestie hit` + (winner.friends > 1 ? "s" : "") : ""}.`;
+    }
+
+    function syncMenuMarks(player) {
+      const menu = document.getElementById("menu" + player.id);
+      if (!menu) return;
+      [...menu.children].forEach((el) => {
+        el.classList.toggle("used", player.foodsUsed.has(el.dataset.food));
+      });
+    }
+
+    function syncHud() {
+      for (const p of PLAYERS) {
+        document.getElementById("score" + p.id).textContent = p.score;
+        document.getElementById("teach" + p.id).textContent = p.teachers;
+        document.getElementById("combo" + p.id).textContent = "x" + p.combo;
+        document.getElementById("menuMeter" + p.id).textContent = `${p.foodsUsed.size}/${FOODS.length}`;
+        syncMenuMarks(p);
+      }
+      document.getElementById("timeEl").textContent = Math.max(0, Math.ceil(state.time));
+    }
+
+    function buildMenu(player) {
+      const menu = document.getElementById("menu" + player.id);
+      menu.innerHTML = "";
+      FOODS.forEach((food, i) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "food-btn" + (i === player.selectedFood ? " picked" : "");
+        btn.dataset.food = food.name;
+        btn.innerHTML = `<i class="food-dot" style="--fill:${food.color};--rim:${food.rim}"></i><span>${food.label}</span>`;
+        btn.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          player.selectedFood = i;
+          audio.unlock();
+          audio.beep(340 + i * 40, 0.08, "square", 0.05);
+          [...menu.children].forEach((el, n) => el.classList.toggle("picked", n === i));
+        });
+        menu.appendChild(btn);
+      });
+    }
+
+    function throwFood(tx, ty, player) {
+      if (mode !== "play" || paused || player.throwCool > 0) return;
+      const food = FOODS[player.selectedFood];
+      const left = player.id === 0 ? 24 : midX() + 16;
+      const right = player.id === 0 ? midX() - 16 : W - 24;
+      const originX = clamp(tx + rand(-18, 18), left, right);
+      const originY = H + 10;
+      const flight = 0.46 + Math.abs(ty - originY) / (H * 2.6);
+      state.shots.push({
+        food,
+        who: player.id,
+        x0: originX,
+        y0: originY,
+        x1: clamp(tx, left, right),
+        y1: ty,
+        t: 0,
+        dur: clamp(flight, 0.32, 0.7),
+        spin: rand(-8, 8),
+        rot: rand(0, Math.PI)
+      });
+      player.throwCool = 0.11;
+      audio.throw();
+    }
+
+    function spawnBits(x, y, color, n, power) {
+      for (let i = 0; i < n; i++) {
+        const a = rand(0, Math.PI * 2);
+        const s = rand(40, 220) * power;
+        state.bits.push({
+          x, y,
+          vx: Math.cos(a) * s,
+          vy: Math.sin(a) * s - rand(40, 140),
+          life: rand(0.35, 0.8),
+          max: 0.8,
+          r: rand(3, 8),
+          color
+        });
+      }
+    }
+
+    function addPop(x, y, text, color, big) {
+      state.pops.push({ x, y, text, color, t: 0, big: !!big });
+    }
+
+    function hitValue(kind) {
+      if (kind === "head") return 160;
+      if (kind === "teacher") return 80;
+      return 15;
+    }
+
+    function applyHit(person, food, x, y, player) {
+      if (person.hit > 0) return;
+      person.hit = 1.15;
+      if (person.kind === "dinnerlady") {
+        if (person.defeated) return;
+        person.hit = person.stun || 0.28;
+        person.cover += 1;
+        person.stains.push({ color: food.color, ox: rand(-0.2, 0.2), oy: rand(0.32, 0.58) });
+        state.splats.push({
+          x, y: person.y - person.h * 0.35,
+          color: food.color,
+          r: food.r * 1.8,
+          a: 1
+        });
+        spawnBits(x, y, food.color, 12, 1.1);
+        const left = person.need - person.cover;
+        if (left <= 0) {
+          person.defeated = true;
+          person.vx = person.target === 0 ? -80 : 80;
+          const pts = 150 + (person.wave || 0) * 50;
+          player.score += pts;
+          player.hits += 1;
+          player.comboT = 1.35;
+          player.combo = Math.min(12, player.combo + 1);
+          player.bestCombo = Math.max(player.bestCombo, player.combo);
+          addPop(x, person.y - person.h - 8, "COVERED +" + pts, "#8fd46a", true);
+          flash = 0.25;
+          flashColor = "46,139,58";
+          shake = 12;
+          audio.covered();
+        } else {
+          addPop(x, person.y - person.h, "COVER " + left, "#fff6e4", true);
+          audio.splat();
+          shake = Math.max(shake, 6);
+        }
+        syncHud();
+        return;
+      }
+      if (person.kind === "friend") {
+        const pts = -100;
+        player.score += pts;
+        player.friends += 1;
+        player.combo = 1;
+        player.comboT = 0;
+        state.splats.push({
+          x, y: person.y - person.h * 0.35,
+          color: food.color,
+          r: food.r * 1.8,
+          a: 1
+        });
+        spawnBits(x, y, "#ff5a8a", 14, 1.1);
+        addPop(x, person.y - person.h - 8, "BESTIE " + pts, "#ff5a8a", true);
+        flash = 0.28;
+        flashColor = "255,90,138";
+        shake = 12;
+        audio.friend();
+        syncHud();
+        return;
+      }
+      const fresh = !player.foodsUsed.has(food.name);
+      player.foodsUsed.add(food.name);
+      const base = hitValue(person.kind);
+      const bonus = fresh ? 40 : 0;
+      const pts = Math.round((base + bonus) * player.combo * varietyMult(player));
+      player.score += pts;
+      player.hits += 1;
+      player.comboT = 1.35;
+      player.combo = Math.min(12, player.combo + 1);
+      player.bestCombo = Math.max(player.bestCombo, player.combo);
+      state.splats.push({
+        x, y: person.y - person.h * 0.35,
+        color: food.color,
+        r: food.r * 1.8,
+        a: 1
+      });
+      spawnBits(x, y, food.color, person.kind === "pupil" ? 10 : 18, person.kind === "pupil" ? 1 : 1.4);
+      if (fresh) {
+        addPop(x, person.y - person.h - 28, "NEW DINNER x" + varietyMult(player), "#8fd46a", true);
+      }
+      if (person.kind === "pupil") {
+        addPop(x, person.y - person.h, "+" + pts, player.pop, false);
+        shake = Math.max(shake, 5);
+        audio.splat();
+      } else {
+        player.teachers += 1;
+        flash = person.kind === "head" ? 0.35 : 0.22;
+        flashColor = player.flash;
+        shake = person.kind === "head" ? 16 : 11;
+        const tag = person.kind === "head" ? "HEAD +" : "TEACHER +";
+        addPop(x, person.y - person.h - 8, tag + pts, "#f4d35e", true);
+        audio.teacher();
+      }
+      syncHud();
+    }
+
+    function shotPos(s) {
+      const u = s.t / s.dur;
+      const x = s.x0 + (s.x1 - s.x0) * u;
+      const y = s.y0 + (s.y1 - s.y0) * u - Math.sin(u * Math.PI) * H * 0.22;
+      return { x, y, u };
+    }
+
+    function update(dt) {
+      if (mode === "over") return;
+      if (mode === "play" && paused) return;
+      if (mode === "play") {
+        state.time -= dt;
+        shake *= Math.pow(0.04, dt);
+        flash = Math.max(0, flash - dt);
+        for (const p of PLAYERS) {
+          p.throwCool = Math.max(0, p.throwCool - dt);
+          p.comboT -= dt;
+          if (p.comboT <= 0) p.combo = 1;
+        }
+      }
+      spawnT -= dt;
+      if (mode === "play") {
+        const friendOut = state.people.some(p => p.kind === "friend");
+        if (friendOut) friendWait = 0;
+        else friendWait += dt;
+        const ladyOut = state.people.some(p => p.kind === "dinnerlady");
+        if (ladyOut) ladyWait = 0;
+        else ladyWait += dt;
+        if (!ladyOut && ladyWait >= 9) {
+          const target = Math.random() < 0.5 ? 0 : 1;
+          const lady = makeDinnerLady(target);
+          state.people.push(lady);
+          ladyWave += 1;
+          ladyWait = 0;
+          const tag = lady.wave === 0 ? "DINNER LADY!" : "TOUGHER · COVER " + lady.need;
+          addPop(
+            target === 0 ? W * 0.25 : W * 0.75,
+            playfield().y + playfield().h * 0.22,
+            tag,
+            "#ee2a35",
+            true
+          );
+          audio.lady();
+        }
+      }
+
+      if (state.people.length < 10 && spawnT <= 0) {
+        const needFriend = mode === "play" && friendWait > 16 && !state.people.some(p => p.kind === "friend");
+        state.people.push(makePerson(needFriend ? "friend" : null));
+        spawnT = rand(0.28, 0.7);
+        if (needFriend) friendWait = 0;
+      }
+
+      for (const p of state.people) {
+        syncActor(p);
+        if (p.kind === "dinnerlady") {
+          p.hit = Math.max(0, p.hit - dt);
+          p.walk += dt * 8;
+          if (p.defeated) {
+            p.x += p.vx * dt;
+            p.y -= 55 * dt;
+            if (p.x < -80 || p.x > W + 80 || p.y < H * 0.2) p.gone = true;
+          } else {
+            p.y += p.vy * dt * (p.hit > 0 ? 0.22 : 1);
+            p.x += Math.sin(p.walk * 0.9) * 18 * dt;
+            if (p.y >= playfield().y + playfield().h * 0.90) {
+              const victim = PLAYERS[p.target];
+              victim.score -= 150;
+              victim.combo = 1;
+              victim.comboT = 0;
+              addPop(p.x, p.y - p.h, "GOTCHA −150", "#ee2a35", true);
+              flash = 0.3;
+              flashColor = "238,42,53";
+              shake = 14;
+              audio.lady();
+              p.gone = true;
+              ladyWait = -6;
+              syncHud();
+            }
+          }
+          continue;
+        }
+        if (p.hit > 0) {
+          p.hit -= dt;
+          p.x += p.vx * dt * 0.15;
+        } else {
+          p.x += p.vx * dt;
+          p.walk += dt * 10;
+        }
+        if (p.x < -p.w - 80 || p.x > W + p.w + 80) p.gone = true;
+      }
+      state.people = state.people.filter(p => !p.gone);
+
+      for (const s of state.shots) {
+        s.t += dt;
+        s.rot += s.spin * dt;
+        if (s.t >= s.dur && !s.done) {
+          s.done = true;
+          const { x, y } = shotPos(s);
+          let hit = false;
+          const thrower = PLAYERS[s.who];
+          const ordered = [...state.people].sort((a, b) => b.z - a.z);
+          for (const p of ordered) {
+            if (p.hit > 0) continue;
+            const cx = p.x;
+            const cy = p.y - p.h * 0.55;
+            const hw = p.w * 0.72;
+            const hh = p.h * 0.62;
+            if (Math.abs(x - cx) < hw && Math.abs(y - cy) < hh) {
+              applyHit(p, s.food, x, y, thrower);
+              hit = true;
+              break;
+            }
+          }
+          if (!hit) {
+            state.splats.push({ x, y, color: s.food.color, r: s.food.r * 1.4, a: 0.9 });
+            spawnBits(x, y, s.food.color, 6, 0.7);
+            audio.splat();
+          }
+        }
+      }
+      state.shots = state.shots.filter(s => !s.done);
+
+      for (const b of state.bits) {
+        b.life -= dt;
+        b.vy += 520 * dt;
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+      }
+      state.bits = state.bits.filter(b => b.life > 0);
+
+      for (const p of state.pops) p.t += dt;
+      state.pops = state.pops.filter(p => p.t < 0.9);
+
+      for (const s of state.splats) s.a -= dt * 0.18;
+      state.splats = state.splats.filter(s => s.a > 0);
+
+      if (mode === "play") {
+        syncHud();
+        if (state.time <= 0) endGame();
+      }
+    }
+
+    function roundRect(x, y, w, h, r) {
+      const rr = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rr);
+      ctx.arcTo(x + w, y + h, x, y + h, rr);
+      ctx.arcTo(x, y + h, x, y, rr);
+      ctx.arcTo(x, y, x + w, y, rr);
+      ctx.closePath();
+    }
+
+    function drawCanteen() {
+      const pf = playfield();
+      const wallH = pf.y + pf.h * 0.36;
+      ctx.fillStyle = "#e7c48a";
+      ctx.fillRect(0, 0, W, wallH);
+      ctx.fillStyle = "#d7b074";
+      ctx.fillRect(0, wallH - 14, W, 14);
+
+      const barH = Math.max(28, Math.min(pf.y * 0.72, 64));
+      ctx.fillStyle = "#1a4799";
+      ctx.fillRect(0, 0, W, barH);
+      for (let i = 0; i < 6; i++) {
+        const x = (W / 6) * i + W / 12;
+        ctx.fillStyle = "rgba(255,255,220,0.35)";
+        ctx.beginPath();
+        ctx.ellipse(x, barH, Math.min(70, W * 0.05), Math.max(8, barH * 0.22), 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#cfd8e0";
+        ctx.fillRect(x - 28, 6, 56, 8);
+      }
+
+      const hatchX = W * 0.22;
+      const hatchW = W * 0.56;
+      const hatchY = Math.max(barH + 8, pf.y + 4);
+      const hatchH = Math.max(48, Math.min(pf.h * 0.24, wallH - hatchY - 18));
+      ctx.fillStyle = "#1a4799";
+      roundRect(hatchX - 10, hatchY - 8, hatchW + 20, hatchH + 16, 10);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(hatchX, hatchY, hatchW, hatchH * 0.28);
+      ctx.fillStyle = "#ee2a35";
+      ctx.fillRect(hatchX, hatchY + hatchH * 0.20, hatchW, hatchH * 0.08);
+      ctx.fillStyle = "#1a4799";
+      ctx.font = `900 ${Math.max(13, Math.min(22, hatchH * 0.16))}px Nunito`;
+      ctx.textAlign = "center";
+      ctx.fillText("WILSON STUART CANTEEN", W / 2, hatchY + hatchH * 0.16);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = `800 ${Math.max(10, Math.min(14, hatchH * 0.1))}px Nunito`;
+      ctx.fillText("A Special Academy", W / 2, hatchY + hatchH * 0.26);
+      ctx.fillStyle = "#9ad4e8";
+      ctx.fillRect(hatchX, hatchY + hatchH * 0.28, hatchW, hatchH * 0.72);
+      ctx.fillStyle = "#6aa3b4";
+      ctx.fillRect(hatchX, hatchY + hatchH * 0.28, hatchW, 6);
+
+      for (let i = 0; i < 3; i++) {
+        const lx = hatchX + hatchW * (0.22 + i * 0.28);
+        const ly = hatchY + hatchH * 0.72;
+        const head = Math.max(7, hatchH * 0.1);
+        ctx.fillStyle = "#f3c6a0";
+        ctx.beginPath();
+        ctx.arc(lx, ly - head * 1.5, head, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#fff6e4";
+        ctx.fillRect(lx - head, ly - head * 0.7, head * 2, head * 1.5);
+        ctx.fillStyle = "#ee2a35";
+        ctx.fillRect(lx - head, ly + head * 0.15, head * 2, Math.max(4, head * 0.35));
+      }
+
+      const tile = Math.max(28, W / 28);
+      for (let y = wallH; y < H; y += tile) {
+        for (let x = 0; x < W; x += tile) {
+          const odd = ((x / tile) | 0) % 2 === ((y / tile) | 0) % 2;
+          ctx.fillStyle = odd ? "#d8b56a" : "#c49a48";
+          ctx.fillRect(x, y, tile + 1, tile + 1);
+        }
+      }
+
+      ctx.fillStyle = "rgba(80, 40, 10, 0.10)";
+      ctx.fillRect(0, wallH, W, H - wallH);
+
+      const posters = [
+        { t: "WILSON", x: W * 0.03, c: "#1a4799", ink: "#fff" },
+        { t: "STUART", x: W * 0.88, c: "#ee2a35", ink: "#fff" }
+      ];
+      const posterH = Math.min(pf.h * 0.16, wallH - hatchY);
+      for (const p of posters) {
+        ctx.fillStyle = p.c;
+        roundRect(p.x, hatchY, W * 0.08, Math.max(36, posterH), 6);
+        ctx.fill();
+        ctx.fillStyle = p.ink;
+        ctx.font = `900 ${Math.max(11, W * 0.012)}px Nunito`;
+        ctx.fillText(p.t, p.x + W * 0.04, hatchY + posterH * 0.62);
+      }
+
+      const row = lanes();
+      const tableYs = [row[0].y + 8, row[1].y + 8];
+      for (const ty of tableYs) {
+        for (let i = 0; i < 4; i++) {
+          const tw = Math.min(W * 0.11, pf.h * 0.22);
+          const tx = W * (0.1 + i * 0.22);
+          ctx.fillStyle = "#6b3d22";
+          ctx.fillRect(tx + 8, ty + 12, 8, 14);
+          ctx.fillRect(tx + tw - 16, ty + 12, 8, 14);
+          ctx.fillStyle = "#a86a38";
+          roundRect(tx, ty, tw, 14, 5);
+          ctx.fill();
+          ctx.fillStyle = "#d8a05a";
+          ctx.fillRect(tx + 4, ty + 2, tw - 8, 4);
+        }
+      }
+    }
+
+    function drawSplit() {
+      const mid = midX();
+      ctx.fillStyle = PLAYERS[0].tint || "rgba(238, 42, 53, 0.10)";
+      ctx.fillRect(0, 0, mid, H);
+      ctx.fillStyle = PLAYERS[1].tint || "rgba(26, 71, 153, 0.10)";
+      ctx.fillRect(mid, 0, W - mid, H);
+
+      ctx.fillStyle = PLAYERS[0].color || "#ee2a35";
+      ctx.fillRect(mid - 5, 0, 10, H);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(mid - 2, 0, 4, H);
+      ctx.fillStyle = PLAYERS[1].color || "#1a4799";
+      for (let y = 0; y < H; y += 22) {
+        ctx.fillRect(mid - 2, y, 4, 12);
+      }
+
+      ctx.fillStyle = PLAYERS[0].color || "#1a4799";
+      const vsY = playfield().y + playfield().h * 0.08;
+      roundRect(mid - 28, vsY, 56, 34, 10);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = `900 ${Math.max(16, W * 0.018)}px Bungee, Nunito`;
+      ctx.textAlign = "center";
+      ctx.fillText("VS", mid, vsY + 24);
+    }
+
+    function drawHead(p, cx, top) {
+      ctx.fillStyle = "#f0c2a0";
+      ctx.beginPath();
+      ctx.ellipse(cx, top + p.h * 0.20, p.w * 0.24, p.h * 0.16, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = p.hair;
+      ctx.beginPath();
+      ctx.ellipse(cx, top + p.h * 0.12, p.w * 0.26, p.h * 0.12, 0, Math.PI, 0);
+      ctx.fill();
+
+      ctx.fillStyle = "#2a1d12";
+      ctx.beginPath();
+      ctx.arc(cx - p.w * 0.07, top + p.h * 0.20, 2.4, 0, Math.PI * 2);
+      ctx.arc(cx + p.w * 0.07, top + p.h * 0.20, 2.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (p.kind === "teacher" || p.kind === "head") {
+        ctx.strokeStyle = "rgba(40,30,20,0.7)";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(cx - p.w * 0.07, top + p.h * 0.20, 5, 0, Math.PI * 2);
+        ctx.arc(cx + p.w * 0.07, top + p.h * 0.20, 5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(cx - p.w * 0.03, top + p.h * 0.20);
+        ctx.lineTo(cx + p.w * 0.03, top + p.h * 0.20);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = p.hit > 0 ? "#ee2a35" : "#12244f";
+      ctx.beginPath();
+      ctx.ellipse(cx, top + p.h * 0.26, 4, p.hit > 0 ? 4 : 1.6, 0, 0, Math.PI);
+      ctx.fill();
+    }
+
+    function drawBadge(p, top) {
+      if (p.kind !== "teacher" && p.kind !== "head" && p.kind !== "friend" && p.kind !== "dinnerlady") return;
+      ctx.fillStyle = p.kind === "friend" ? "#ff8ab4" : p.kind === "dinnerlady" ? "#ee2a35" : "#f4d35e";
+      roundRect(-p.w * 0.62, top - 8, p.w * 1.24, 16, 8);
+      ctx.fill();
+      ctx.fillStyle = p.kind === "dinnerlady" ? "#fff" : "#12244f";
+      ctx.font = `900 ${Math.max(10, p.w * 0.20)}px Nunito`;
+      ctx.textAlign = "center";
+      ctx.save();
+      if (p.vx < 0 && p.kind !== "dinnerlady") ctx.scale(-1, 1);
+      const label = p.kind === "head" ? "HEAD +160"
+        : p.kind === "friend" ? "BESTIE −100"
+        : p.kind === "dinnerlady"
+          ? (p.defeated ? "COVERED" : "COVER " + Math.max(0, p.need - p.cover))
+          : "TEACHER +80";
+      ctx.fillText(label, 0, top + 4);
+      ctx.restore();
+    }
+
+    function drawWheelchair(p, ground, duck) {
+      const spin = p.walk * 0.8;
+      const wr = Math.max(10, p.h * 0.20);
+      const rearX = -p.w * 0.08;
+      const frontX = p.w * 0.36;
+      const seatY = ground - wr * 1.35 - duck;
+      const top = seatY - p.h * 0.42;
+
+      ctx.strokeStyle = "#1a4799";
+      ctx.lineWidth = Math.max(3, p.w * 0.08);
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(rearX, seatY);
+      ctx.lineTo(frontX, seatY + wr * 0.15);
+      ctx.lineTo(frontX, ground - wr * 0.38);
+      ctx.moveTo(rearX, seatY);
+      ctx.lineTo(rearX, ground - wr);
+      ctx.moveTo(rearX - wr * 0.15, seatY);
+      ctx.lineTo(rearX - wr * 0.15, top + p.h * 0.38);
+      ctx.moveTo(frontX - 6, ground - wr * 0.55);
+      ctx.lineTo(frontX + 8, ground - wr * 0.55);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#ee2a35";
+      ctx.lineWidth = Math.max(5, wr * 0.28);
+      ctx.beginPath();
+      ctx.arc(rearX, ground - wr, wr, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = "#1a4799";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(rearX, ground - wr);
+      ctx.lineTo(rearX + Math.cos(spin) * wr * 0.7, ground - wr + Math.sin(spin) * wr * 0.7);
+      ctx.stroke();
+      ctx.fillStyle = "#1a4799";
+      ctx.beginPath();
+      ctx.arc(rearX, ground - wr, wr * 0.18, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "#ee2a35";
+      ctx.lineWidth = Math.max(3, wr * 0.18);
+      ctx.beginPath();
+      ctx.arc(frontX, ground - wr * 0.38, wr * 0.38, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = "#f0c2a0";
+      ctx.fillRect(frontX - 4, ground - wr * 0.72, 10, 6);
+
+      ctx.fillStyle = p.kind === "head" ? "#1a1a1a" : p.jumper;
+      roundRect(-p.w * 0.28, top + p.h * 0.28, p.w * 0.58, p.h * 0.34, 8);
+      ctx.fill();
+      if (p.kind === "friend") {
+        ctx.fillStyle = "#fff6e4";
+        ctx.font = `900 ${Math.max(14, p.w * 0.36)}px Nunito`;
+        ctx.textAlign = "center";
+        ctx.fillText("♥", 0, top + p.h * 0.52);
+      }
+      ctx.strokeStyle = "#f0c2a0";
+      ctx.lineWidth = Math.max(3, p.w * 0.08);
+      ctx.beginPath();
+      ctx.moveTo(p.w * 0.18, top + p.h * 0.40);
+      ctx.lineTo(rearX + wr * 0.55, ground - wr * 1.15);
+      ctx.stroke();
+
+      drawHead(p, 0, top);
+      drawBadge(p, top);
+    }
+
+    function drawWalker(p, ground, duck, wob) {
+      const top = ground - p.h + duck;
+      const step = Math.sin(p.walk) * (p.hit > 0 ? 1 : 4);
+      const barX = p.w * 0.28;
+      const poleW = Math.max(3, p.w * 0.07);
+
+      ctx.strokeStyle = "#2a1d12";
+      ctx.lineWidth = Math.max(4, p.w * 0.10);
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(-p.w * 0.08, ground - p.h * 0.28);
+      ctx.lineTo(-p.w * 0.10, ground - 2 + step);
+      ctx.moveTo(p.w * 0.10, ground - p.h * 0.28);
+      ctx.lineTo(p.w * 0.14, ground - 2 - step);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#5a6a88";
+      ctx.lineWidth = poleW;
+      ctx.beginPath();
+      ctx.moveTo(barX - 10, top + p.h * 0.38);
+      ctx.lineTo(barX - 10, ground - 4);
+      ctx.moveTo(barX + 12, top + p.h * 0.38);
+      ctx.lineTo(barX + 12, ground - 4);
+      ctx.moveTo(barX - 14, top + p.h * 0.40);
+      ctx.lineTo(barX + 16, top + p.h * 0.40);
+      ctx.moveTo(barX - 12, top + p.h * 0.56);
+      ctx.lineTo(barX + 14, top + p.h * 0.56);
+      ctx.stroke();
+      ctx.fillStyle = "#1a4799";
+      ctx.beginPath();
+      ctx.arc(barX - 10, ground - 5, poleW * 1.1, 0, Math.PI * 2);
+      ctx.arc(barX + 12, ground - 5, poleW * 1.1, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = p.kind === "head" ? "#1a1a1a" : p.jumper;
+      roundRect(-p.w * 0.32 + wob * 0.15, top + p.h * 0.30, p.w * 0.62, p.h * 0.40, 8);
+      ctx.fill();
+      if (p.kind === "friend") {
+        ctx.fillStyle = "#fff6e4";
+        ctx.font = `900 ${Math.max(14, p.w * 0.36)}px Nunito`;
+        ctx.textAlign = "center";
+        ctx.fillText("♥", 0, top + p.h * 0.56);
+      }
+      ctx.strokeStyle = "#f0c2a0";
+      ctx.lineWidth = Math.max(3, p.w * 0.08);
+      ctx.beginPath();
+      ctx.moveTo(p.w * 0.16, top + p.h * 0.42);
+      ctx.lineTo(barX, top + p.h * 0.40);
+      ctx.stroke();
+
+      drawHead(p, 0, top);
+      drawBadge(p, top);
+    }
+
+    function drawDinnerLady(p, ground, duck) {
+      const top = ground - p.h + duck;
+      const step = Math.sin(p.walk) * (p.defeated ? 2 : 5);
+      ctx.strokeStyle = "#12244f";
+      ctx.lineWidth = Math.max(4, p.w * 0.10);
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(-p.w * 0.12, ground - p.h * 0.28);
+      ctx.lineTo(-p.w * 0.14, ground - 2 + step);
+      ctx.moveTo(p.w * 0.12, ground - p.h * 0.28);
+      ctx.lineTo(p.w * 0.14, ground - 2 - step);
+      ctx.stroke();
+
+      ctx.fillStyle = "#f4f0e8";
+      roundRect(-p.w * 0.40, top + p.h * 0.28, p.w * 0.80, p.h * 0.48, 8);
+      ctx.fill();
+      ctx.fillStyle = "#ee2a35";
+      roundRect(-p.w * 0.28, top + p.h * 0.40, p.w * 0.56, p.h * 0.36, 6);
+      ctx.fill();
+
+      ctx.strokeStyle = "#c8c4b8";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(p.w * 0.34, top + p.h * 0.22, p.w * 0.16, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = "#c8c4b8";
+      ctx.beginPath();
+      ctx.arc(p.w * 0.34, top + p.h * 0.22, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#8a8680";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(p.w * 0.34, top + p.h * 0.22);
+      ctx.lineTo(p.w * 0.46, top + p.h * 0.62);
+      ctx.stroke();
+
+      for (const s of p.stains || []) {
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.ellipse(s.ox * p.w, top + s.oy * p.h, 7, 5, 0.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = "#d8d4cc";
+      ctx.beginPath();
+      ctx.ellipse(0, top + p.h * 0.10, p.w * 0.28, p.h * 0.08, 0, 0, Math.PI * 2);
+      ctx.fill();
+      drawHead(p, 0, top);
+      ctx.fillStyle = "#d8d4cc";
+      ctx.beginPath();
+      ctx.ellipse(0, top + p.h * 0.08, p.w * 0.30, p.h * 0.07, 0, Math.PI, Math.PI * 2);
+      ctx.fill();
+      drawBadge(p, top);
+    }
+
+    function drawPerson(p) {
+      const wob = p.hit > 0 ? Math.sin(p.hit * 40) * 6 : (p.mobility === "wheelchair" ? Math.sin(p.walk) * 1 : Math.sin(p.walk) * 3);
+      const duck = p.hit > 0 ? p.h * 0.12 : 0;
+      const x = p.x + wob;
+      const ground = p.y;
+      ctx.save();
+      ctx.translate(x, 0);
+      if (p.vx < 0 && p.kind !== "dinnerlady") ctx.scale(-1, 1);
+
+      if (p.kind === "dinnerlady") {
+        drawDinnerLady(p, ground, duck);
+        ctx.restore();
+        return;
+      }
+
+      if (p.mobility === "wheelchair") {
+        drawWheelchair(p, ground, duck);
+        ctx.restore();
+        return;
+      }
+      if (p.mobility === "walker") {
+        drawWalker(p, ground, duck, wob);
+        ctx.restore();
+        return;
+      }
+
+      const top = ground - p.h + duck;
+      const leg = Math.sin(p.walk) * (p.hit > 0 ? 2 : 7);
+      ctx.strokeStyle = "#2a1d12";
+      ctx.lineWidth = Math.max(4, p.w * 0.12);
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(-p.w * 0.12, ground - p.h * 0.28);
+      ctx.lineTo(-p.w * 0.18, ground - 2 + leg);
+      ctx.moveTo(p.w * 0.12, ground - p.h * 0.28);
+      ctx.lineTo(p.w * 0.18, ground - 2 - leg);
+      ctx.stroke();
+
+      ctx.fillStyle = p.kind === "head" ? "#1a1a1a" : p.jumper;
+      roundRect(-p.w * 0.42, top + p.h * 0.30, p.w * 0.84, p.h * 0.42, 8);
+      ctx.fill();
+
+      if (p.kind === "teacher" || p.kind === "head") {
+        ctx.fillStyle = p.shirt;
+        ctx.fillRect(-p.w * 0.1, top + p.h * 0.32, p.w * 0.2, p.h * 0.28);
+        ctx.fillStyle = p.kind === "head" ? "#f4d35e" : "#ee2a35";
+        ctx.fillRect(-p.w * 0.04, top + p.h * 0.34, p.w * 0.08, p.h * 0.22);
+      }
+
+      if (p.kind === "friend") {
+        ctx.fillStyle = "#fff6e4";
+        ctx.font = `900 ${Math.max(14, p.w * 0.42)}px Nunito`;
+        ctx.textAlign = "center";
+        ctx.fillText("♥", 0, top + p.h * 0.58);
+      }
+
+      drawHead(p, 0, top);
+      drawBadge(p, top);
+      ctx.restore();
+    }
+
+    function drawFood(food, x, y, rot, scale) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+      ctx.scale(scale, scale);
+      ctx.fillStyle = food.rim;
+      ctx.beginPath();
+      ctx.arc(0, 0, food.r + 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = food.color;
+      ctx.beginPath();
+      ctx.arc(0, 0, food.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.45)";
+      ctx.beginPath();
+      ctx.ellipse(-food.r * 0.28, -food.r * 0.28, food.r * 0.28, food.r * 0.16, -0.6, 0, Math.PI * 2);
+      ctx.fill();
+      if (food.name === "peas") {
+        ctx.fillStyle = "#4f8a28";
+        for (const [px, py] of [[-5, -2], [4, 1], [0, 5]]) {
+          ctx.beginPath(); ctx.arc(px, py, 3.2, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      if (food.name === "sausage") {
+        ctx.fillStyle = food.color;
+        roundRect(-food.r * 1.3, -food.r * 0.45, food.r * 2.6, food.r * 0.9, 8);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function draw() {
+      ctx.save();
+      if (shake > 0.4) {
+        ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+      }
+      drawCanteen();
+      drawSplit();
+
+      for (const s of state.splats) {
+        ctx.globalAlpha = s.a;
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.ellipse(s.x, s.y, s.r * 1.5, s.r * 0.7, 0.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(s.x + s.r * 0.7, s.y - 4, s.r * 0.35, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+
+      const folks = [...state.people].sort((a, b) => a.z - b.z);
+      for (const p of folks) drawPerson(p);
+
+      for (const s of state.shots) {
+        const { x, y, u } = shotPos(s);
+        const sc = 0.75 + u * 0.45;
+        ctx.fillStyle = "rgba(40,20,10,0.18)";
+        ctx.beginPath();
+        ctx.ellipse(s.x0 + (s.x1 - s.x0) * u, s.y1 + 16, 14 * sc, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        drawFood(s.food, x, y, s.rot, sc);
+      }
+
+      for (const b of state.bits) {
+        ctx.globalAlpha = clamp(b.life / b.max, 0, 1);
+        ctx.fillStyle = b.color;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+
+      for (const p of state.pops) {
+        const a = p.t < 0.15 ? p.t / 0.15 : 1 - (p.t - 0.15) / 0.75;
+        ctx.globalAlpha = clamp(a, 0, 1);
+        ctx.fillStyle = p.color;
+        ctx.font = `900 ${p.big ? 28 : 20}px Bungee, Nunito`;
+        ctx.textAlign = "center";
+        ctx.strokeStyle = "#2a1d12";
+        ctx.lineWidth = 5;
+        ctx.strokeText(p.text, p.x, p.y - p.t * 50);
+        ctx.fillText(p.text, p.x, p.y - p.t * 50);
+        ctx.globalAlpha = 1;
+      }
+
+      if (flash > 0) {
+        ctx.fillStyle = `rgba(${flashColor},${flash * 0.4})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+      ctx.restore();
+    }
+
+    function loop(t) {
+      const dt = Math.min(0.033, (t - last) / 1000 || 0.016);
+      last = t;
+      update(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+
+    function pointFromEvent(e) {
+      const r = canvas.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    }
+
+    function onPointer(e) {
+      if (mode !== "play" || paused) return;
+      if (e.target.closest && (e.target.closest("button") || e.target.closest(".tray"))) return;
+      e.preventDefault();
+      const { x, y } = pointFromEvent(e);
+      throwFood(x, y, playerAt(x));
+    }
+
+    canvas.addEventListener("pointerdown", onPointer, { passive: false });
+    window.addEventListener("keydown", (e) => {
+      if (e.code !== "Space" && e.key !== " ") return;
+      const el = e.target;
+      if (el && el.closest && el.closest("input, textarea, select")) return;
+      e.preventDefault();
+      togglePause();
+    });
+
+    window.addEventListener("pointerdown", (e) => {
+      if (mode !== "play" || paused) return;
+      if (e.target.closest("button") || e.target.closest(".tray") || e.target.closest(".overlay")) return;
+      if (e.target === canvas) return;
+      onPointer(e);
+    }, { passive: false });
+
+    window.addEventListener("touchmove", (e) => {
+      if (mode === "play") e.preventDefault();
+    }, { passive: false });
+
+    document.getElementById("btnPlay").addEventListener("click", startGame);
+    document.getElementById("btnAgain").addEventListener("click", startGame);
+    document.getElementById("btnResume").addEventListener("click", () => setPaused(false));
+    document.getElementById("btnHome").addEventListener("click", () => {
+      if (performance.now() < lockUntil) return;
+      mode = "title";
+      paused = false;
+      over.classList.add("hidden");
+      pausedEl.classList.add("hidden");
+      title.classList.remove("hidden");
+      hud.hidden = true;
+      renderHigh();
+    });
+
+    over.addEventListener("pointerdown", (e) => {
+      if (performance.now() < lockUntil) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
+
+    PLAYERS.forEach(p => Object.assign(p, blankStats()));
+    PLAYERS.forEach(buildMenu);
+    buildSwatches();
+    restoreTeams();
+    resetGame();
+    renderHigh();
+  </script>
+</body>
+</html>

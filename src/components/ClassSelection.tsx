@@ -2,6 +2,8 @@ import React, { useState, useMemo } from 'react';
 import type { ClassData, CurrentClass } from '../types';
 import { useClasses } from '../hooks/useClasses';
 import { useStatus } from '../hooks/useStatus';
+import { useAuth } from '../contexts/AuthContext';
+import { isDevOnlySession } from '../config/devSessions';
 
 interface ClassSelectionProps {
   onClassSelect: (currentClass: CurrentClass) => void;
@@ -10,17 +12,22 @@ interface ClassSelectionProps {
 
 // Sessions that require a class to be selected
 const SESSIONS_REQUIRING_CLASS = [
-  'Music Who Are You?',
-  'My Creativity',
-  'Class Planning Session',
   'Sound Matching Session',
-  'Now & Next'
+  ...(import.meta.env.DEV
+    ? [
+        'Music Who Are You?',
+        'My Creativity',
+        'Class Planning Session',
+        'Now & Next'
+      ]
+    : [])
 ];
 
 export const ClassSelection: React.FC<ClassSelectionProps> = ({
   onClassSelect,
   onSessionSelect
 }) => {
+  const { user } = useAuth();
   const { classes, loading, error, addNewClass, updateExistingClass, removeClass, refreshClasses } = useClasses();
   const { showSuccess, showError } = useStatus();
   const [selectedClass, setSelectedClass] = useState('');
@@ -181,8 +188,11 @@ export const ClassSelection: React.FC<ClassSelectionProps> = ({
     { name: 'Instrument Library', icon: '🎺', requiresClass: false },
     { name: 'Teaching Assistant Tasks', icon: '🧑‍🏫', requiresClass: false },
     { name: 'Documentary Planning', icon: '🎬', requiresClass: false },
-    { name: 'Auto Scroll', icon: '📜', requiresClass: false }
-  ];
+    { name: 'Auto Scroll', icon: '📜', requiresClass: false },
+    { name: 'Mini Games', icon: '🎮', requiresClass: false },
+    { name: 'Drone & Beat', icon: '🎵', requiresClass: false },
+    { name: 'Nature Bingo', icon: '🌿', requiresClass: false }
+  ].filter((activity) => import.meta.env.DEV || !isDevOnlySession(activity.name));
 
   return (
     <div className="class-selection">
@@ -248,22 +258,26 @@ export const ClassSelection: React.FC<ClassSelectionProps> = ({
             🛠️ Dev: Use Test Class
           </button>
         )}
-        <button 
-          className="btn-teacher" 
-          onClick={refreshClasses}
-          disabled={loading}
-        >
-          {loading ? '⏳ Loading...' : '🔄 Refresh Classes'}
-        </button>
-        <button 
-          className="btn-teacher" 
-          onClick={toggleClassManagement}
-        >
-          📚 {showClassManagement ? 'Hide Classes' : 'Manage Classes'}
-        </button>
+        {user && (
+          <>
+            <button 
+              className="btn-teacher" 
+              onClick={refreshClasses}
+              disabled={loading}
+            >
+              {loading ? '⏳ Loading...' : '🔄 Refresh Classes'}
+            </button>
+            <button 
+              className="btn-teacher" 
+              onClick={toggleClassManagement}
+            >
+              📚 {showClassManagement ? 'Hide Classes' : 'Manage Classes'}
+            </button>
+          </>
+        )}
       </div>
       
-      {showClassManagement && (
+      {user && showClassManagement && (
         <div className="class-management">
           <h4>📚 Class Management</h4>
           <div className="class-input-group">

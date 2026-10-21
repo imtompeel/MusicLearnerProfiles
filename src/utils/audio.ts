@@ -61,6 +61,14 @@ export function resumeAudioContext(): void {
   }
 }
 
+/** Shared AudioContext for sessions that need sustained playback. */
+export function getAudioContext(): AudioContext | null {
+  if (!audioContext) {
+    initAudio();
+  }
+  return audioContext;
+}
+
 // Play sound file
 export function playSoundFile(soundType: string): void {
   // Map sound types to audio files

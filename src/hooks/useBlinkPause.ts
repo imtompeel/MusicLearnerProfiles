@@ -6,6 +6,7 @@ import {
   type BlinkDetectorState,
   type BlinkLogEvent,
 } from '../utils/blinkDetection';
+import { loadMediaPipeFaceMesh } from '../utils/loadMediaPipe';
 
 declare global {
   interface Window {
@@ -161,10 +162,14 @@ export function useBlinkPause({ enabled, onTogglePause, onLog }: UseBlinkPauseOp
       setError(null);
       onLogRef.current?.('blink:camera-starting');
 
-      let attempts = 0;
-      while ((typeof window === 'undefined' || !window.FaceMesh) && attempts < 50) {
-        await new Promise((resolve) => setTimeout(resolve, 100));
-        attempts += 1;
+      try {
+        await loadMediaPipeFaceMesh();
+      } catch {
+        if (!cancelled) {
+          setError('Blink detection model failed to load.');
+          onLogRef.current?.('blink:error model-missing');
+        }
+        return;
       }
 
       if (cancelled) return;

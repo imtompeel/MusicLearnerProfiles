@@ -12,10 +12,23 @@ interface FeelingFace { id: string; label: string; colorHex: string; words: Feel
 
 interface StudentFeelingSessionProps {
   sessionCodeOverride?: string;
+  tierOverride?: TierId;
 }
 
+const becauseSentence = (emotion: string) => `I am feeling ${emotion} because `;
+
+/** Keep anything already written after “because” when the chosen emotion changes. */
+const sentenceForEmotion = (current: string, emotion: string) => {
+  const starter = becauseSentence(emotion);
+  const match = current.match(/^I am feeling .+? because\s*([\s\S]*)$/i);
+  if (!match) return current.trim() ? current : starter;
+  const rest = match[1];
+  return rest ? `I am feeling ${emotion} because ${rest}` : starter;
+};
+
 export const StudentFeelingSession: React.FC<StudentFeelingSessionProps> = ({
-  sessionCodeOverride
+  sessionCodeOverride,
+  tierOverride
 }) => {
   const [sessionCode, setSessionCode] = useState<string>('');
   const [deviceId, setDeviceId] = useState<string>('');
@@ -25,6 +38,7 @@ export const StudentFeelingSession: React.FC<StudentFeelingSessionProps> = ({
   const [selectedFaceId, setSelectedFaceId] = useState<string>('');
   const [selectedWordIds, setSelectedWordIds] = useState<string[]>([]);
   const [focusedWordId, setFocusedWordId] = useState<string | null>(null);
+  const [becauseText, setBecauseText] = useState<string>('');
   const [tier, setTier] = useState<TierId>('2');
   const [expandedZoneId, setExpandedZoneId] = useState<string | null>(null);
 
@@ -42,6 +56,7 @@ export const StudentFeelingSession: React.FC<StudentFeelingSessionProps> = ({
     localStorage.setItem('feeling_device_id', existingDeviceId);
 
     // derive tier from query string (?tier=1|2|3), defaulting to '2'
+    if (tierOverride === '1' || tierOverride === '2' || tierOverride === '3') return;
     try {
       const params = new URLSearchParams(window.location.search);
       const t = params.get('tier') as TierId | null;
@@ -52,6 +67,12 @@ export const StudentFeelingSession: React.FC<StudentFeelingSessionProps> = ({
       // fail silently if URLSearchParams not available
     }
   }, []);
+
+  useEffect(() => {
+    if (tierOverride === '1' || tierOverride === '2' || tierOverride === '3') {
+      setTier(tierOverride);
+    }
+  }, [tierOverride]);
 
   const joinIfNeeded = async () => {
     if (!sessionCode) return;
@@ -86,6 +107,7 @@ export const StudentFeelingSession: React.FC<StudentFeelingSessionProps> = ({
             if (Array.isArray(answers) && answers.length > 0) {
               let faceId = '';
               const wordIds: string[] = [];
+              let savedBecause = '';
               
               answers.forEach((token: string) => {
                 if (typeof token === 'string') {
@@ -93,6 +115,8 @@ export const StudentFeelingSession: React.FC<StudentFeelingSessionProps> = ({
                     faceId = token.slice(5);
                   } else if (token.startsWith('word:')) {
                     wordIds.push(token.slice(5));
+                  } else if (token.startsWith('because:')) {
+                    savedBecause = token.slice('because:'.length);
                   }
                 }
               });
@@ -100,6 +124,7 @@ export const StudentFeelingSession: React.FC<StudentFeelingSessionProps> = ({
               if (faceId) {
                 setSelectedFaceId(faceId);
                 setSelectedWordIds(wordIds);
+                if (savedBecause) setBecauseText(savedBecause);
                 setIsSubmitted(true);
               }
             }
@@ -119,13 +144,32 @@ export const StudentFeelingSession: React.FC<StudentFeelingSessionProps> = ({
     setFocusedWordId(wordId);
   };
 
+  const emotionName = useMemo(() => {
+    if (tier !== '3' || selectedWordIds.length === 0) return '';
+    const activeId =
+      focusedWordId && selectedWordIds.includes(focusedWordId)
+        ? focusedWordId
+        : selectedWordIds[selectedWordIds.length - 1];
+    for (const face of faces) {
+      const word = face.words.find((item) => item.id === activeId);
+      if (word) return word.text.toLowerCase();
+    }
+    return '';
+  }, [tier, selectedWordIds, focusedWordId, faces]);
+
+  useEffect(() => {
+    if (tier !== '3' || !emotionName) return;
+    setBecauseText((current) => sentenceForEmotion(current, emotionName));
+  }, [tier, emotionName]);
+
   const handleSubmit = async () => {
     if (!deviceId || !sessionCode || !selectedFaceId || selectedWordIds.length === 0) return;
     // Store under F1 using existing API contracts (array of strings)
-    // We encode payload as strings: face:<id> and word:<id>
+    // We encode payload as strings: face:<id>, word:<id>, and because:<sentence>
     const payload = [
       `face:${selectedFaceId}`,
-      ...selectedWordIds.map(id => `word:${id}`)
+      ...selectedWordIds.map(id => `word:${id}`),
+      ...(tier === '3' && becauseText.trim() ? [`because:${becauseText.trim()}`] : [])
     ];
     await firestoreSessionManager.updateParticipantAnswer(deviceId, 'F1', payload);
     setIsSubmitted(true);
@@ -436,6 +480,19 @@ export const StudentFeelingSession: React.FC<StudentFeelingSessionProps> = ({
               <WordCard key={w.id} word={w} />
             ))}
           </div>
+        </div>
+      )}
+
+      {tier === '3' && emotionName && (
+        <div className="feeling-because">
+          <label htmlFor="feeling-because">Finish this sentence</label>
+          <textarea
+            id="feeling-because"
+            value={becauseText}
+            onChange={(event) => setBecauseText(event.target.value)}
+            rows={3}
+            disabled={isSubmitted}
+          />
         </div>
       )}
 

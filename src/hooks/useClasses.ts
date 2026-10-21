@@ -8,14 +8,29 @@ import {
   getClassIdByName,
   subscribeToClasses
 } from '../utils/firestoreClasses';
+import { useAuth } from '../contexts/AuthContext';
 
 export function useClasses() {
+  const { user, loading: authLoading } = useAuth();
   const [classes, setClasses] = useState<ClassData[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    // Load initial classes
+    if (authLoading) {
+      setLoading(true);
+      return;
+    }
+
+    if (!user) {
+      setClasses([]);
+      setError(null);
+      setLoading(false);
+      return;
+    }
+
+    let unsubscribe: (() => void) | undefined;
+
     const loadInitialClasses = async () => {
       try {
         setLoading(true);
@@ -30,10 +45,9 @@ export function useClasses() {
       }
     };
 
-    loadInitialClasses();
+    void loadInitialClasses();
 
-    // Subscribe to real-time updates
-    const unsubscribe = subscribeToClasses(
+    unsubscribe = subscribeToClasses(
       (updatedClasses) => {
         setClasses(updatedClasses);
         setError(null);
@@ -44,14 +58,18 @@ export function useClasses() {
       }
     );
 
-    return () => unsubscribe();
-  }, []);
+    return () => {
+      unsubscribe?.();
+    };
+  }, [user, authLoading]);
 
   const addNewClass = async (newClass: ClassData) => {
+    if (!user) {
+      throw new Error('Sign in to manage classes');
+    }
     try {
       setError(null);
       await addClassToFirestore(newClass);
-      // The real-time subscription will update the classes state
     } catch (err) {
       console.error('Error adding class:', err);
       setError('Failed to add class');
@@ -60,6 +78,9 @@ export function useClasses() {
   };
 
   const updateExistingClass = async (index: number, updatedClass: ClassData) => {
+    if (!user) {
+      throw new Error('Sign in to manage classes');
+    }
     try {
       setError(null);
       const classToUpdate = classes[index];
@@ -70,7 +91,6 @@ export function useClasses() {
       }
       
       await updateClassInFirestore(classId, updatedClass);
-      // The real-time subscription will update the classes state
     } catch (err) {
       console.error('Error updating class:', err);
       setError('Failed to update class');
@@ -79,6 +99,9 @@ export function useClasses() {
   };
 
   const removeClass = async (index: number) => {
+    if (!user) {
+      throw new Error('Sign in to manage classes');
+    }
     try {
       setError(null);
       const classToDelete = classes[index];
@@ -89,7 +112,6 @@ export function useClasses() {
       }
       
       await deleteClassFromFirestore(classId);
-      // The real-time subscription will update the classes state
     } catch (err) {
       console.error('Error deleting class:', err);
       setError('Failed to delete class');
@@ -98,6 +120,12 @@ export function useClasses() {
   };
 
   const refreshClasses = async () => {
+    if (!user) {
+      setClasses([]);
+      setError(null);
+      setLoading(false);
+      return;
+    }
     try {
       setLoading(true);
       setError(null);
@@ -113,7 +141,7 @@ export function useClasses() {
 
   return {
     classes,
-    loading,
+    loading: authLoading || loading,
     error,
     addNewClass,
     updateExistingClass,
