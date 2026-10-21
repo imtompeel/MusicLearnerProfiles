@@ -28,6 +28,11 @@ service cloud.firestore {
         && resource.data.ownerUid == request.auth.uid;
     }
 
+    // Creative activity plans — any signed-in teacher, one document per class
+    match /creative_activity/{planId} {
+      allow read, write: if request.auth != null;
+    }
+
     // Auto scroll saved texts — owner only
     match /auto_scroll_texts/{textId} {
       allow create: if request.auth != null

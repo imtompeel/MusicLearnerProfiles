@@ -38,6 +38,9 @@ const DroneBeatSession = lazy(() =>
 const NatureBingoSession = lazy(() =>
   import('../components/NatureBingoSession').then((m) => ({ default: m.NatureBingoSession }))
 );
+const CreativeActivitySession = lazy(() =>
+  import('../components/CreativeActivitySession').then((m) => ({ default: m.CreativeActivitySession }))
+);
 
 // Dev-only sessions: dynamic imports live inside this branch so production builds drop them.
 const DevSessions = import.meta.env.DEV
@@ -80,6 +83,7 @@ const DevSessions = import.meta.env.DEV
 // Sessions that require a class to be selected
 const SESSIONS_REQUIRING_CLASS = [
   'Sound Matching Session',
+  'Creative Activity',
   ...(import.meta.env.DEV
     ? ([
         'Music Who Are You?',
@@ -280,6 +284,12 @@ export const TeacherInterface: React.FC = () => {
 
   if (currentSession === 'Nature Bingo') {
     return withSessionShell(<NatureBingoSession onBack={handleBackToSessions} />);
+  }
+
+  if (currentSession === 'Creative Activity') {
+    return withSessionShell(
+      <CreativeActivitySession onBack={handleBackToSessions} currentClass={currentClass} />
+    );
   }
 
   if (import.meta.env.DEV && DevSessions) {
