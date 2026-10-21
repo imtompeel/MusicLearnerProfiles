@@ -13,6 +13,7 @@ interface ClassSelectionProps {
 // Sessions that require a class to be selected
 const SESSIONS_REQUIRING_CLASS = [
   'Sound Matching Session',
+  'Creative Activity',
   ...(import.meta.env.DEV
     ? [
         'Music Who Are You?',
@@ -178,6 +179,7 @@ export const ClassSelection: React.FC<ClassSelectionProps> = ({
     { name: 'Music Who Are You?', icon: '🎵', requiresClass: true },
     { name: 'Freesound Session', icon: '🔊', requiresClass: false },
     { name: 'Controller Image Play', icon: '🎛️', requiresClass: false },
+    { name: 'Creative Activity', icon: '🌱', requiresClass: true },
     { name: 'My Creativity', icon: '🎨', requiresClass: true },
     { name: 'Class Planning Session', icon: '📋', requiresClass: true },
     { name: 'Sound Matching Session', icon: '🎯', requiresClass: true },
