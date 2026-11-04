@@ -5,9 +5,11 @@ import { useStatus } from '../hooks/useStatus';
 import {
   createDefaultPlan,
   drawActivity,
-  staffCycle,
+  playCards,
+  studentCards,
   type ActivityDraw,
-  type CreativeActivityPlan
+  type CreativeActivityPlan,
+  type StudentCardId
 } from '../data/creativeActivity';
 import { loadCloudPlan, loadLocalPlan, saveLocalPlan } from '../utils/creativeActivityStorage';
 
@@ -24,7 +26,7 @@ export const CreativeActivitySession: React.FC<CreativeActivitySessionProps> = (
 }) => {
   const { user } = useAuth();
   const { showError } = useStatus();
-  const className = currentClass?.name?.trim() || 'Oak';
+  const className = currentClass?.name?.trim() || '';
 
   const [plan, setPlan] = useState<CreativeActivityPlan>(() => createDefaultPlan(className));
   const [loaded, setLoaded] = useState(false);
@@ -77,7 +79,6 @@ export const CreativeActivitySession: React.FC<CreativeActivitySessionProps> = (
           ← Back to Sessions
         </button>
         <h1>Creative Activity</h1>
-        <span className="ca-badge">{className}</span>
       </header>
 
       <div className="ca-toolbar">
@@ -101,19 +102,10 @@ export const CreativeActivitySession: React.FC<CreativeActivitySessionProps> = (
   );
 };
 
-type ActivityPart = 'scene' | 'song' | 'feeling' | 'instrument';
+const OFFER_PARTS = ['scene', 'song', 'feeling', 'instrument', 'way'] as const;
 
-const ACTIVITY_PARTS: ActivityPart[] = ['scene', 'song', 'feeling', 'instrument'];
-
-const PART_LABEL: Record<ActivityPart, string> = {
-  scene: 'Scene',
-  song: 'Song',
-  feeling: 'Feeling',
-  instrument: 'Instrument'
-};
-
-function shuffleParts(parts: ActivityPart[]): ActivityPart[] {
-  const next = [...parts];
+function shuffleIds(ids: StudentCardId[]): StudentCardId[] {
+  const next = [...ids];
   for (let index = next.length - 1; index > 0; index -= 1) {
     const swap = Math.floor(Math.random() * (index + 1));
     const current = next[index];
@@ -124,11 +116,12 @@ function shuffleParts(parts: ActivityPart[]): ActivityPart[] {
 }
 
 function LearnerDeck({ draw, onShuffle }: { draw: ActivityDraw; onShuffle: () => void }) {
-  const [order, setOrder] = useState<ActivityPart[]>(() => shuffleParts(ACTIVITY_PARTS));
-  const [faceUp, setFaceUp] = useState<ActivityPart[]>([]);
+  const cards = studentCards(draw);
+  const [order, setOrder] = useState<StudentCardId[]>(() => shuffleIds(cards.map((card) => card.id)));
+  const [faceUp, setFaceUp] = useState<StudentCardId[]>([]);
 
-  const turnOver = (part: ActivityPart) => {
-    setFaceUp((current) => (current.includes(part) ? current : [...current, part]));
+  const turnOver = (id: StudentCardId) => {
+    setFaceUp((current) => (current.includes(id) ? current : [...current, id]));
   };
 
   return (
@@ -142,7 +135,7 @@ function LearnerDeck({ draw, onShuffle }: { draw: ActivityDraw; onShuffle: () =>
           type="button"
           onClick={() => {
             onShuffle();
-            setOrder(shuffleParts(ACTIVITY_PARTS));
+            setOrder(shuffleIds(cards.map((card) => card.id)));
             setFaceUp([]);
           }}
         >
@@ -150,18 +143,18 @@ function LearnerDeck({ draw, onShuffle }: { draw: ActivityDraw; onShuffle: () =>
         </button>
       </div>
       <div className="ca-deck">
-        {order.map((part, index) => {
-          const choice = draw[part];
-          const revealed = { label: PART_LABEL[part], symbol: choice.symbol, text: choice.name };
-          const up = faceUp.includes(part);
+        {order.map((id, index) => {
+          const card = cards.find((item) => item.id === id);
+          if (!card) return null;
+          const up = faceUp.includes(id);
           return (
             <button
-              key={part}
+              key={id}
               type="button"
               className={`ca-flip ${up ? 'is-up' : ''}`}
               aria-pressed={up}
-              aria-label={up ? `${revealed.label}. ${revealed.text}` : `Card ${index + 1}. Turn over.`}
-              onClick={() => turnOver(part)}
+              aria-label={up ? card.word : `Card ${index + 1}. Turn over.`}
+              onClick={() => turnOver(id)}
             >
               <span className="ca-flip-inner">
                 <span className="ca-flip-face ca-flip-front" aria-hidden={up}>
@@ -169,9 +162,8 @@ function LearnerDeck({ draw, onShuffle }: { draw: ActivityDraw; onShuffle: () =>
                   <span>Turn over</span>
                 </span>
                 <span className="ca-flip-face ca-flip-back" aria-hidden={!up}>
-                  <span className="ca-flip-symbol" aria-hidden="true">{revealed.symbol}</span>
-                  <span className="ca-flip-label">{revealed.label}</span>
-                  <span className="ca-flip-text">{revealed.text}</span>
+                  <span className="ca-flip-symbol" aria-hidden="true">{card.symbol}</span>
+                  <span className="ca-flip-word">{card.word}</span>
                 </span>
               </span>
             </button>
@@ -183,27 +175,26 @@ function LearnerDeck({ draw, onShuffle }: { draw: ActivityDraw; onShuffle: () =>
 }
 
 function AssistantBoard({ draw }: { draw: ActivityDraw }) {
-  const steps = staffCycle(draw);
-  const groups: ActivityPart[] = ['scene', 'song', 'feeling', 'instrument'];
+  const cards = playCards(draw);
   return (
     <section className="ca-assistants" aria-label="Staff instructions">
       <p className="ca-staff-lead">
-        Join the part of the cycle that is already happening. It is not a list to work through, and initiation can return you to exploration.
+        Join the part that is already happening. It is not a list to work through, and initiation can return you to exploration.
       </p>
       <div className="ca-offer-strip">
-        {groups.map((part) => (
+        {OFFER_PARTS.map((part) => (
           <span key={part}>
             {draw[part].symbol} {draw[part].name}
           </span>
         ))}
       </div>
       <ol className="ca-cycle">
-        {steps.map((step, index) => (
-          <li key={step.id}>
-            <span className="ca-cycle-step" style={{ borderTopColor: step.colour }}>
-              {step.title}
+        {cards.map((card, index) => (
+          <li key={card.id}>
+            <span className="ca-cycle-step" style={{ borderTopColor: card.colour }}>
+              {card.model}
             </span>
-            {index < steps.length - 1 ? <span className="ca-cycle-arrow" aria-hidden="true">→</span> : null}
+            {index < cards.length - 1 ? <span className="ca-cycle-arrow" aria-hidden="true">→</span> : null}
           </li>
         ))}
         <li className="ca-cycle-return" aria-hidden="true">
@@ -211,10 +202,11 @@ function AssistantBoard({ draw }: { draw: ActivityDraw }) {
         </li>
       </ol>
       <ol className="ca-cycle-notes">
-        {steps.map((step) => (
-          <li key={step.id} style={{ borderLeftColor: step.colour }}>
-            <strong>{step.title}</strong>
-            <p>{step.text}</p>
+        {cards.map((card) => (
+          <li key={card.id} style={{ borderLeftColor: card.colour }}>
+            <strong>{card.model}</strong>
+            <p>{card.adult}</p>
+            <p className="ca-notice">Notice: {card.notice}</p>
           </li>
         ))}
       </ol>
@@ -227,7 +219,6 @@ const SESSION_STYLES = `
   .creative-activity .btn-back { margin: 0; }
   .ca-top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 16px; }
   .ca-top h1 { margin: 0; font-size: 1.7rem; flex: 1 1 220px; }
-  .ca-badge { background: #2f6f4e; color: white; border-radius: 999px; padding: 6px 12px; font-weight: 650; }
   .ca-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
   .ca-view { display: flex; flex-wrap: wrap; gap: 8px; }
   .ca-view button {
@@ -246,31 +237,26 @@ const SESSION_STYLES = `
     border: 1px solid #d5ddd4; background: white; color: #243028; border-radius: 999px;
     padding: 8px 14px; cursor: pointer; font: inherit;
   }
-  .ca-empty { font-size: 1.15rem; }
-  .ca-deck { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+  .ca-deck { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
   .ca-flip {
     border: 0; padding: 0; background: transparent; cursor: pointer; font: inherit; color: inherit;
-    perspective: 1200px; min-height: 280px;
+    perspective: 1200px; min-height: 240px;
   }
   .ca-flip-inner {
-    position: relative; display: block; min-height: 280px; transform-style: preserve-3d;
+    position: relative; display: block; min-height: 240px; transform-style: preserve-3d;
     transition: transform 0.45s ease;
   }
   .ca-flip.is-up .ca-flip-inner { transform: rotateY(180deg); }
   .ca-flip-face {
     position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 10px; padding: 18px; border-radius: 16px; backface-visibility: hidden;
+    gap: 12px; padding: 18px; border-radius: 16px; backface-visibility: hidden;
     box-shadow: 0 8px 24px rgba(36, 48, 40, 0.08);
   }
   .ca-flip-front { background: #2f6f4e; color: white; }
-  .ca-flip-mark { font-size: 3.4rem; line-height: 1; }
-  .ca-flip-back {
-    background: white; color: #243028; transform: rotateY(180deg); border-top: 8px solid #2f6f4e;
-    justify-content: center; text-align: center; overflow: auto;
-  }
+  .ca-flip-mark { font-size: 3rem; line-height: 1; }
+  .ca-flip-back { background: white; color: #243028; transform: rotateY(180deg); }
   .ca-flip-symbol { font-size: 4.2rem; line-height: 1; }
-  .ca-flip-label { letter-spacing: 0.06em; text-transform: uppercase; color: #5c675f; font-size: 1rem; font-weight: 700; }
-  .ca-flip-text { font-size: clamp(1.5rem, 3vw, 2.2rem); line-height: 1.25; }
+  .ca-flip-word { font-size: clamp(1.8rem, 3vw, 2.4rem); line-height: 1.15; font-weight: 700; }
   .ca-staff-lead, .ca-model { margin: 0 0 12px; color: #3d4a40; }
   @media (prefers-reduced-motion: reduce) {
     .ca-flip-inner { transition: none; }
@@ -295,5 +281,6 @@ const SESSION_STYLES = `
     background: white; border-left: 6px solid #2f6f4e; border-radius: 12px; padding: 10px 14px;
   }
   .ca-cycle-notes strong { display: block; margin-bottom: 2px; }
+  .ca-notice { margin: 6px 0 0; color: #5c675f; }
   .ca-cycle-notes p { margin: 0; }
 `;

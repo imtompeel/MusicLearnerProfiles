@@ -50,7 +50,9 @@ export interface EngagementAreaMeta {
 export interface ActivityChoice {
   name: string;
   symbol: string;
-  /** What staff actually do. Learner cards show the name. */
+  /** Single word on the student card. Falls back to the name. */
+  word?: string;
+  /** What staff actually do. Learner cards show the word. */
   play?: string;
 }
 
@@ -65,6 +67,7 @@ export interface ActivityDraw {
   song: SongChoice;
   feeling: ActivityChoice;
   instrument: ActivityChoice;
+  way: ActivityChoice;
 }
 
 export const SCENES: ActivityChoice[] = [
@@ -131,84 +134,98 @@ export const SCENES: ActivityChoice[] = [
 export const SONGS: SongChoice[] = [
   {
     name: 'Footsteps coming closer',
+    word: 'Footsteps',
     symbol: '👣',
     play: 'start the sound quiet and far away, and let each one come a little closer',
     await: 'the footsteps arrive'
   },
   {
     name: 'A call, then a wait',
+    word: 'Call',
     symbol: '📣',
     play: 'make one short call, then leave a gap',
     await: 'someone answers the call'
   },
   {
     name: 'Faster until it bursts',
+    word: 'Burst',
     symbol: '💥',
     play: 'start slow and quiet, then get faster until the sound bursts',
     await: 'the sound bursts'
   },
   {
     name: 'One sound that will not stop',
+    word: 'Repeat',
     symbol: '🔁',
     play: 'choose one sound and keep it going, without adding a second idea',
     await: 'the sound almost stops, then carries on'
   },
   {
     name: 'Whisper, then shout',
+    word: 'Whisper',
     symbol: '🤫',
     play: 'make it almost silent, then one sudden loud sound',
     await: 'the loud sound'
   },
   {
     name: 'Hide, then appear',
+    word: 'Hide',
     symbol: '👀',
     play: 'let the sound vanish, hold the silence, then let it suddenly be there',
     await: 'the sound appears'
   },
   {
     name: 'Copy, then change one thing',
+    word: 'Copy',
     symbol: '🪞',
     play: 'copy a sound exactly, then change only one thing about it',
     await: 'the one change'
   },
   {
     name: 'Spin back to the same note',
+    word: 'Spin',
     symbol: '🌀',
     play: 'take a short pattern for a turn, then come home to the note you started on',
     await: 'the note you started on'
   },
   {
     name: 'Something tiny tapping',
+    word: 'Tap',
     symbol: '✨',
     play: 'make very small taps, close to the ear or the floor',
     await: 'the next tap'
   },
   {
     name: 'The ground rumbling',
+    word: 'Rumble',
     symbol: '🌋',
     play: 'make a low sound, as if the floor is shaking',
     await: 'the strongest shake'
   },
   {
     name: 'A question, then an answer',
+    word: 'Question',
     symbol: '❓',
     play: 'let your sound ask something, then leave space for an answer',
     await: 'the answer'
   },
   {
     name: 'Stop, then start again',
+    word: 'Stop',
     symbol: '⏸️',
     play: 'play, freeze, then begin the same thing again',
     await: 'it starts again'
   },
   {
     name: 'Creep, then jump',
+    word: 'Jump',
     symbol: '🐸',
     play: 'move and sound slowly, then make one jump',
     await: 'the jump'
   },
   {
     name: 'Round and round, then freeze',
+    word: 'Freeze',
     symbol: '🧊',
     play: 'keep a pattern going round, then stop completely still',
     await: 'the freeze'
@@ -225,9 +242,9 @@ export const FEELINGS: ActivityChoice[] = [
   { name: 'Stuck', symbol: '🪤', play: 'let it try to move, and not get there' },
   { name: 'Floating', symbol: '🫧', play: 'keep it soft, and do not let it land' },
   { name: 'Sudden', symbol: '⚡', play: 'hold still, then change all at once' },
-  { name: 'Very, very slow', symbol: '🐢', play: 'go so slowly it almost stops' },
+  { name: 'Very, very slow', word: 'Slow', symbol: '🐢', play: 'go so slowly it almost stops' },
   { name: 'Backwards', symbol: '↩️', play: 'do the ending first' },
-  { name: 'Sleepy, then awake', symbol: '😴', play: 'start heavy and soft, then wake a little' },
+  { name: 'Sleepy, then awake', word: 'Sleepy', symbol: '😴', play: 'start heavy and soft, then wake a little' },
   { name: 'Bouncy', symbol: '⛹️', play: 'let each sound spring up' },
   { name: 'Spiky', symbol: '🌵', play: 'keep the sounds short and sharp' },
   { name: 'Smooth', symbol: '🫧', play: 'let each sound slide into the next' }
@@ -235,22 +252,35 @@ export const FEELINGS: ActivityChoice[] = [
 
 export const INSTRUMENTS: ActivityChoice[] = [
   { name: 'Voice', symbol: '🗣️', play: 'with your voice' },
-  { name: 'Soft drum', symbol: '🥁', play: 'on a soft drum' },
+  { name: 'Soft drum', word: 'Drum', symbol: '🥁', play: 'on a soft drum' },
   { name: 'Soundbops', symbol: '🎹', play: 'on the Soundbops' },
   { name: 'Soundbeam', symbol: '📡', play: 'with the Soundbeam' },
-  { name: 'Odd Ball', symbol: '🔵', play: 'with the Odd Ball' },
-  { name: 'Speaker bottles', symbol: '🧴', play: 'with the speaker bottles' },
-  { name: 'Plant wave', symbol: '🌱', play: 'with the plant wave' },
-  { name: 'Loop pedal', symbol: '🔁', play: 'with the loop pedal' },
+  { name: 'Odd Ball', word: 'Ball', symbol: '🔵', play: 'with the Odd Ball' },
+  { name: 'Speaker bottles', word: 'Bottles', symbol: '🧴', play: 'with the speaker bottles' },
+  { name: 'Plant wave', word: 'Plant', symbol: '🌱', play: 'with the plant wave' },
+  { name: 'Loop pedal', word: 'Loop', symbol: '🔁', play: 'with the loop pedal' },
   { name: 'Bell', symbol: '🔔', play: 'on a bell' },
   { name: 'Shaker', symbol: '🪇', play: 'with a shaker' },
-  { name: 'Chime bar', symbol: '🎼', play: 'on a chime bar' },
-  { name: 'Ocean drum', symbol: '🥁', play: 'on an ocean drum' },
+  { name: 'Chime bar', word: 'Chime', symbol: '🎼', play: 'on a chime bar' },
+  { name: 'Ocean drum', word: 'Ocean', symbol: '🥁', play: 'on an ocean drum' },
   { name: 'Rainstick', symbol: '🌧️', play: 'with a rainstick' },
   { name: 'Ukulele', symbol: '🎸', play: 'on a ukulele' },
   { name: 'Keyboard', symbol: '🎹', play: 'on a keyboard' },
   { name: 'Tambourine', symbol: '🥁', play: 'with a tambourine' }
 ];
+
+/** One-word ways of being with the offer. Students see the word. Staff hear the stance. */
+export const WAYS: ActivityChoice[] = [
+  { name: 'Still', symbol: '🤍', play: 'leave room to simply be with the sound' },
+  { name: 'Together', symbol: '🤝', play: 'keep the sound between you, so the connection holds' },
+  { name: 'Follow', symbol: '🐾', play: 'if something comes back that you did not plan, go with it' },
+  { name: 'Near', symbol: '🤏', play: 'keep one clear offer, close enough to meet' },
+  { name: 'Again', symbol: '🔂', play: 'when something lands, do that exact thing' }
+];
+
+export function choiceWord(choice: ActivityChoice): string {
+  return choice.word ?? choice.name;
+}
 
 export function pickRandom<T>(items: T[]): T {
   return items[Math.floor(Math.random() * items.length)];
@@ -270,7 +300,8 @@ export function drawActivity(previous?: ActivityDraw): ActivityDraw {
     scene: pickDifferent(SCENES, previous?.scene.name ?? ''),
     song: pickDifferent(SONGS, previous?.song.name ?? ''),
     feeling: pickDifferent(FEELINGS, previous?.feeling.name ?? ''),
-    instrument: pickDifferent(INSTRUMENTS, previous?.instrument.name ?? '')
+    instrument: pickDifferent(INSTRUMENTS, previous?.instrument.name ?? ''),
+    way: pickDifferent(WAYS, previous?.way.name ?? '')
   };
 }
 
@@ -307,58 +338,83 @@ export const ENGAGEMENT_AREAS: EngagementAreaMeta[] = [
   }
 ];
 
-export interface StaffCycleStep {
+export interface PlayCard {
   id: EngagementAreaId;
-  title: string;
+  model: string;
   colour: string;
-  text: string;
+  adult: string;
+  notice: string;
 }
 
 function capitalise(clause: string): string {
   return clause.charAt(0).toUpperCase() + clause.slice(1);
 }
 
-export function staffCycle(draw: ActivityDraw): StaffCycleStep[] {
+export type StudentCardId = 'scene' | 'song' | 'feeling' | 'instrument' | 'way';
+
+export interface StudentCard {
+  id: StudentCardId;
+  symbol: string;
+  word: string;
+}
+
+export function studentCards(draw: ActivityDraw): StudentCard[] {
+  return [
+    { id: 'scene', symbol: draw.scene.symbol, word: choiceWord(draw.scene) },
+    { id: 'song', symbol: draw.song.symbol, word: choiceWord(draw.song) },
+    { id: 'feeling', symbol: draw.feeling.symbol, word: choiceWord(draw.feeling) },
+    { id: 'instrument', symbol: draw.instrument.symbol, word: choiceWord(draw.instrument) },
+    { id: 'way', symbol: draw.way.symbol, word: choiceWord(draw.way) }
+  ];
+}
+
+export function playCards(draw: ActivityDraw): PlayCard[] {
   const scene = draw.scene.name.toLowerCase();
+  const feeling = draw.feeling.play ?? draw.feeling.name.toLowerCase();
+  const how = draw.instrument.play ?? draw.instrument.name.toLowerCase();
   const song = draw.song.play;
-  const way = draw.feeling.play ?? draw.feeling.name.toLowerCase();
-  const instrument = draw.instrument.play ?? draw.instrument.name;
-  const heldBack = draw.song.await;
-  const colour = Object.fromEntries(ENGAGEMENT_AREAS.map((area) => [area.id, area.colour])) as Record<
+  const held = draw.song.await;
+  const stance = draw.way.play ?? draw.way.name.toLowerCase();
+  const area = Object.fromEntries(ENGAGEMENT_AREAS.map((item) => [item.id, item])) as Record<
     EngagementAreaId,
-    string
+    EngagementAreaMeta
   >;
 
   return [
     {
       id: 'exploration',
-      title: 'Exploration',
-      colour: colour.exploration,
-      text: `Have a picture or object for the ${scene} where it can be reached. Once, without calling anyone over, ${song}. ${capitalise(way)}. Do this ${instrument}. Then stop.`
+      model: area.exploration.title,
+      colour: area.exploration.colour,
+      adult: `Have the ${scene} where it can be reached. Once, without calling anyone over, ${song}. ${capitalise(feeling)}. Do this ${how}. ${capitalise(stance)}. Then stop.`,
+      notice: 'A look, a stilling, a reach, a turn away, a sound.'
     },
     {
       id: 'realisation',
-      title: 'Realisation',
-      colour: colour.realisation,
-      text: `Copy only the bit they took. If they held the ${scene} object, stay with that object. If they made a sound, make that same sound again and stop. Do not play the whole game unless they did.`
+      model: area.realisation.title,
+      colour: area.realisation.colour,
+      adult: `Copy only the bit they took. If they held the ${scene}, stay with that. If they made a sound, make that sound again and stop. Do not add a second idea.`,
+      notice: 'A smile, a stilling, a reach, a sound offered back, a sign for again.'
     },
     {
       id: 'anticipation',
-      title: 'Anticipation',
-      colour: colour.anticipation,
-      text: `Start the sound, then wait before ${heldBack}. Holding up the ${scene} object can be the sign that it is about to happen.`
+      model: area.anticipation.title,
+      colour: area.anticipation.colour,
+      adult: `Start the sound, then wait before ${held}. Holding up the ${scene} can be the sign that it is about to happen. Stay with them through the gap.`,
+      notice: 'A lean, a look, a sound in the pause, a body getting ready.'
     },
     {
       id: 'persistence',
-      title: 'Persistence',
-      colour: colour.persistence,
-      text: `Do the same thing again. ${capitalise(song)}. ${capitalise(way)}. Do this ${instrument}. Keep the ${scene} object in view. Change it only when a learner changes it.`
+      model: area.persistence.title,
+      colour: area.persistence.colour,
+      adult: `Do the same thing again. ${capitalise(song)}. ${capitalise(feeling)}. Do this ${how}. Keep the ${scene} in view. Change it only when a learner changes it.`,
+      notice: 'Coming back, repeating, staying with one sound or one idea.'
     },
     {
       id: 'initiation',
-      title: 'Initiation',
-      colour: colour.initiation,
-      text: `Do not start it for them. If they begin, join that beginning and ${way}. If they start a different idea, follow that instead. You are back at exploration.`
+      model: area.initiation.title,
+      colour: area.initiation.colour,
+      adult: `Do not start it for them. If they begin, join that beginning. If they start a different idea, follow that instead. You are back at exploration.`,
+      notice: 'They begin, choose, take a turn, or show more or stop.'
     }
   ];
 }
@@ -518,5 +574,5 @@ export function classSlug(className: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
-  return slug || 'oak';
+  return slug || 'class';
 }

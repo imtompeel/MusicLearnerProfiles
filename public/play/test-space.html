@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d1f4a" />
+  <title>Wilson Stuart — Test Space</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      overflow: hidden;
+      background: #0d1f4a;
+      color: #fff;
+      font-family: "Nunito", "Segoe UI", sans-serif;
+      touch-action: none;
+    }
+    .hud {
+      position: fixed;
+      z-index: 10;
+      top: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      padding: max(10px, env(safe-area-inset-top)) 12px 0;
+      pointer-events: none;
+    }
+    .panel {
+      pointer-events: auto;
+      background: rgba(18, 36, 79, 0.9);
+      border: 2px solid #fff;
+      border-radius: 14px;
+      padding: 12px 14px;
+      max-width: min(360px, 92vw);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.15rem;
+      letter-spacing: 0.02em;
+    }
+    p { margin: 0; line-height: 1.35; }
+    .hint { margin-top: 8px; font-size: 0.92rem; }
+    .checks { margin: 8px 0 0; padding: 0; list-style: none; font-size: 0.88rem; }
+    .checks li { display: flex; justify-content: space-between; gap: 16px; padding: 2px 0; }
+    .yes { color: #b6f3c0; }
+    .no { color: #ffd0d3; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    button, .back-link {
+      appearance: none;
+      border: 0;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font: inherit;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      color: #12244f;
+      background: #f4d35e;
+    }
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.45;
+    }
+    .back-link { background: #fff; }
+    body.framed .back-link { display: none; }
+    #load-error { display: none; color: #ffd0d3; margin-top: 8px; }
+    #load-error.visible { display: block; }
+    .a-enter-vr-button, .a-enter-ar-button { display: none !important; }
+  </style>
+  <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
+</head>
+<body>
+  <div class="hud">
+    <section class="panel">
+      <h1>Test Space</h1>
+      <p id="note">Loading the room…</p>
+      <p class="hint">Drag to look. WASD to walk. Click a coloured orb to play a note from that spot.</p>
+      <p id="load-error"></p>
+    </section>
+    <section class="panel">
+      <p>Headset check</p>
+      <ul class="checks" id="checks">
+        <li><span>Secure page</span><span>…</span></li>
+      </ul>
+      <div class="actions">
+        <button type="button" id="enter-vr" disabled>Enter VR</button>
+        <button type="button" id="enter-ar" disabled>Enter AR</button>
+        <a class="back-link" href="/">Back to sessions</a>
+      </div>
+    </section>
+  </div>
+
+  <a-scene
+    id="scene"
+    renderer="antialias: true; colorManagement: true"
+    xr-mode-ui="enabled: false"
+    device-orientation-permission-ui="enabled: false"
+    loading-screen="backgroundColor: #0d1f4a; dotsColor: #f4d35e"
+    background="color: #0d1f4a"
+  >
+    <a-sky color="#0d1f4a"></a-sky>
+    <a-light type="ambient" color="#d5e2ff" intensity="0.65"></a-light>
+    <a-light type="directional" color="#ffffff" intensity="0.85" position="3 6 2"></a-light>
+
+    <a-plane id="floor" position="0 0 0" rotation="-90 0 0" width="10" height="10" material="shader: flat; color: #ffffff"></a-plane>
+    <a-box position="0 0.2 -5" width="10" height="0.4" depth="0.12" color="#1a4799"></a-box>
+    <a-box position="0 0.2 5" width="10" height="0.4" depth="0.12" color="#1a4799"></a-box>
+    <a-box position="-5 0.2 0" width="0.12" height="0.4" depth="10" color="#1a4799"></a-box>
+    <a-box position="5 0.2 0" width="0.12" height="0.4" depth="10" color="#1a4799"></a-box>
+
+    <a-ring position="0 0.02 3" rotation="-90 0 0" radius-inner="0.38" radius-outer="0.5" material="shader: flat; color: #f4d35e"></a-ring>
+    <a-text value="Start" position="0 0.04 3.7" rotation="-90 0 0" align="center" color="#f4d35e" width="2"></a-text>
+
+    <a-cylinder position="-2.15 0.75 2" radius="0.05" height="1.5" color="#ffffff"></a-cylinder>
+    <a-text value="1 metre" position="-2.15 1.65 2" rotation="0 180 0" align="center" color="#ffffff" width="1.8"></a-text>
+    <a-cylinder position="-2.15 0.75 1" radius="0.05" height="1.5" color="#ffffff"></a-cylinder>
+    <a-text value="2 metres" position="-2.15 1.65 1" rotation="0 180 0" align="center" color="#ffffff" width="1.8"></a-text>
+    <a-cylinder position="-2.15 0.75 0" radius="0.05" height="1.5" color="#ffffff"></a-cylinder>
+    <a-text value="3 metres" position="-2.15 1.65 0" rotation="0 180 0" align="center" color="#ffffff" width="1.8"></a-text>
+
+    <a-box position="2.5 0.5 2" width="1" height="1" depth="1" color="#f4d35e"></a-box>
+    <a-text value="1 metre cube" position="2.5 1.2 2" rotation="0 180 0" align="center" color="#ffffff" width="2.2"></a-text>
+
+    <a-sphere class="interactive" position="-1.55 1.15 1.15" radius="0.28" color="#ee2a35" tone-orb="note: 261.63; name: C4"></a-sphere>
+    <a-text value="C4" position="-1.55 1.58 1.15" rotation="0 180 0" align="center" color="#ffffff" width="1.2"></a-text>
+    <a-sphere class="interactive" position="-0.7 1.28 0.15" radius="0.28" color="#f4d35e" tone-orb="note: 329.63; name: E4"></a-sphere>
+    <a-text value="E4" position="-0.7 1.7 0.15" rotation="0 180 0" align="center" color="#12244f" width="1.2"></a-text>
+    <a-sphere class="interactive" position="0.7 1.28 0.15" radius="0.28" color="#4aa3ff" tone-orb="note: 392; name: G4"></a-sphere>
+    <a-text value="G4" position="0.7 1.7 0.15" rotation="0 180 0" align="center" color="#ffffff" width="1.2"></a-text>
+    <a-sphere class="interactive" position="1.55 1.15 1.15" radius="0.28" color="#ffffff" tone-orb="note: 523.25; name: C5"></a-sphere>
+    <a-text value="C5" position="1.55 1.58 1.15" rotation="0 180 0" align="center" color="#12244f" width="1.2"></a-text>
+
+    <a-plane position="0 2.25 -4.85" width="4.2" height="1.35" color="#12244f"></a-plane>
+    <a-text
+      value="Point at an orb and click.\nThe note plays from that orb.\nThumbstick or WASD moves you."
+      position="0 2.25 -4.82"
+      align="center"
+      color="#ffffff"
+      width="3.8"
+      wrap-count="34"
+    ></a-text>
+
+    <a-entity id="rig" position="0 0 3" test-space-move>
+      <a-entity id="head" camera look-controls="pointerLockEnabled: false" position="0 1.6 0">
+        <a-entity
+          id="reticle"
+          cursor="fuse: false"
+          raycaster="objects: .interactive"
+          position="0 0 -0.4"
+          geometry="primitive: ring; radiusInner: 0.005; radiusOuter: 0.009"
+          material="shader: flat; color: #ffffff"
+        ></a-entity>
+      </a-entity>
+      <a-entity laser-controls="hand: left" test-ray></a-entity>
+      <a-entity laser-controls="hand: right" test-ray></a-entity>
+    </a-entity>
+  </a-scene>
+
+  <script>
+    (function () {
+      const noteEl = document.getElementById('note');
+      const errorEl = document.getElementById('load-error');
+      const checksEl = document.getElementById('checks');
+      const enterVr = document.getElementById('enter-vr');
+      const enterAr = document.getElementById('enter-ar');
+
+      if (window.self !== window.top) document.body.classList.add('framed');
+
+      function showError(message) {
+        errorEl.textContent = message;
+        errorEl.classList.add('visible');
+        noteEl.textContent = 'The 3D room did not start.';
+      }
+
+      if (!window.AFRAME) {
+        showError('A-Frame did not load. Check the network connection and reload this page.');
+        return;
+      }
+
+      const THREE = AFRAME.THREE;
+      const tempPos = new THREE.Vector3();
+      const tempDir = new THREE.Vector3();
+      const tempUp = new THREE.Vector3();
+      const tempQuat = new THREE.Quaternion();
+      let audioCtx = null;
+
+      function audio() {
+        if (!audioCtx) audioCtx = new AudioContext();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        return audioCtx;
+      }
+
+      function setListener(ctx, cameraObject) {
+        cameraObject.getWorldPosition(tempPos);
+        cameraObject.getWorldQuaternion(tempQuat);
+        tempDir.set(0, 0, -1).applyQuaternion(tempQuat);
+        tempUp.set(0, 1, 0).applyQuaternion(tempQuat);
+        const listener = ctx.listener;
+        const now = ctx.currentTime;
+        if (listener.positionX) {
+          listener.positionX.setValueAtTime(tempPos.x, now);
+          listener.positionY.setValueAtTime(tempPos.y, now);
+          listener.positionZ.setValueAtTime(tempPos.z, now);
+          listener.forwardX.setValueAtTime(tempDir.x, now);
+          listener.forwardY.setValueAtTime(tempDir.y, now);
+          listener.forwardZ.setValueAtTime(tempDir.z, now);
+          listener.upX.setValueAtTime(tempUp.x, now);
+          listener.upY.setValueAtTime(tempUp.y, now);
+          listener.upZ.setValueAtTime(tempUp.z, now);
+        } else {
+          listener.setPosition(tempPos.x, tempPos.y, tempPos.z);
+          listener.setOrientation(tempDir.x, tempDir.y, tempDir.z, tempUp.x, tempUp.y, tempUp.z);
+        }
+      }
+
+      AFRAME.registerComponent('tone-orb', {
+        schema: {
+          note: { type: 'number', default: 440 },
+          name: { type: 'string', default: 'note' }
+        },
+        init: function () {
+          this.el.addEventListener('mouseenter', () => this.el.object3D.scale.set(1.12, 1.12, 1.12));
+          this.el.addEventListener('mouseleave', () => this.el.object3D.scale.set(1, 1, 1));
+          this.el.addEventListener('click', () => this.playNote());
+        },
+        playNote: function () {
+          const head = document.getElementById('head');
+          const ctx = audio();
+          if (head && head.object3D) setListener(ctx, head.object3D);
+
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          const panner = ctx.createPanner();
+          panner.panningModel = 'HRTF';
+          panner.distanceModel = 'inverse';
+          panner.refDistance = 0.8;
+          panner.rolloffFactor = 1.2;
+          this.el.object3D.getWorldPosition(tempPos);
+          if (panner.positionX) {
+            panner.positionX.setValueAtTime(tempPos.x, ctx.currentTime);
+            panner.positionY.setValueAtTime(tempPos.y, ctx.currentTime);
+            panner.positionZ.setValueAtTime(tempPos.z, ctx.currentTime);
+          } else {
+            panner.setPosition(tempPos.x, tempPos.y, tempPos.z);
+          }
+
+          osc.type = 'sine';
+          osc.frequency.value = this.data.note;
+          const now = ctx.currentTime;
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(0.22, now + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.7);
+          osc.connect(gain);
+          gain.connect(panner);
+          panner.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.75);
+
+          const mesh = this.el.getObject3D('mesh');
+          if (mesh && mesh.material && mesh.material.emissive) {
+            mesh.material.emissive.set('#ffffff');
+            mesh.material.emissiveIntensity = 0.7;
+            window.setTimeout(() => {
+              mesh.material.emissiveIntensity = 0;
+            }, 180);
+          }
+          noteEl.textContent = 'Played ' + this.data.name + ' from that orb. Turn your head to hear it move.';
+        }
+      });
+
+      AFRAME.registerComponent('test-ray', {
+        init: function () {
+          const apply = () => {
+            this.el.setAttribute('raycaster', {
+              objects: '.interactive',
+              far: 12,
+              lineColor: '#f4d35e',
+              lineOpacity: 0.85
+            });
+          };
+          this.el.addEventListener('controllerconnected', apply);
+          apply();
+          window.setTimeout(apply, 0);
+        }
+      });
+
+      AFRAME.registerComponent('test-space-move', {
+        init: function () {
+          this.keys = {};
+          this.sticks = { left: { x: 0, y: 0 }, right: { x: 0, y: 0 } };
+          this.forward = new THREE.Vector3();
+          this.right = new THREE.Vector3();
+          this.up = new THREE.Vector3(0, 1, 0);
+          this.moveKeys = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+          this.onKeyDown = (event) => {
+            if (this.moveKeys.includes(event.code)) event.preventDefault();
+            this.keys[event.code] = true;
+          };
+          this.onKeyUp = (event) => { this.keys[event.code] = false; };
+          this.onBlur = () => { this.keys = {}; };
+          this.onStick = (event) => {
+            const handData = event.target.getAttribute('laser-controls');
+            const hand = handData && handData.hand === 'left' ? 'left' : 'right';
+            this.sticks[hand] = {
+              x: event.detail.x || 0,
+              y: event.detail.y || 0
+            };
+          };
+          this.controllers = Array.from(this.el.querySelectorAll('[laser-controls]'));
+          this.controllers.forEach((controller) => {
+            controller.addEventListener('thumbstickmoved', this.onStick);
+          });
+          window.addEventListener('keydown', this.onKeyDown);
+          window.addEventListener('keyup', this.onKeyUp);
+          window.addEventListener('blur', this.onBlur);
+        },
+        remove: function () {
+          window.removeEventListener('keydown', this.onKeyDown);
+          window.removeEventListener('keyup', this.onKeyUp);
+          window.removeEventListener('blur', this.onBlur);
+          this.controllers.forEach((controller) => {
+            controller.removeEventListener('thumbstickmoved', this.onStick);
+          });
+        },
+        tick: function (_time, delta) {
+          const head = document.getElementById('head');
+          if (!head || !head.object3D) return;
+          const inVr = this.el.sceneEl.is('vr-mode');
+          let x = 0;
+          let y = 0;
+          if (!inVr) {
+            if (this.keys.KeyA || this.keys.ArrowLeft) x -= 1;
+            if (this.keys.KeyD || this.keys.ArrowRight) x += 1;
+            if (this.keys.KeyW || this.keys.ArrowUp) y -= 1;
+            if (this.keys.KeyS || this.keys.ArrowDown) y += 1;
+          }
+          ['left', 'right'].forEach((hand) => {
+            const stick = this.sticks[hand];
+            if (Math.abs(stick.x) > 0.15) x += stick.x;
+            if (Math.abs(stick.y) > 0.15) y += stick.y;
+          });
+          if (x === 0 && y === 0) return;
+
+          const cameraObject = head.getObject3D('camera') || head.object3D;
+          cameraObject.getWorldDirection(this.forward);
+          this.forward.y = 0;
+          if (this.forward.lengthSq() < 0.0001) this.forward.set(0, 0, -1);
+          this.forward.normalize();
+          this.right.crossVectors(this.forward, this.up).normalize();
+          this.forward.multiplyScalar(-y);
+          this.right.multiplyScalar(x);
+          this.forward.add(this.right);
+          if (this.forward.lengthSq() > 1) this.forward.normalize();
+
+          const distance = (delta / 1000) * 1.6;
+          const position = this.el.object3D.position;
+          position.addScaledVector(this.forward, distance);
+          const limit = 4.55;
+          position.x = Math.max(-limit, Math.min(limit, position.x));
+          position.z = Math.max(-limit, Math.min(limit, position.z));
+        }
+      });
+
+      function paintGrid() {
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 512;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#16356e';
+        ctx.fillRect(0, 0, 512, 512);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+        ctx.lineWidth = 2;
+        const cells = 10;
+        const step = 512 / cells;
+        for (let i = 0; i <= cells; i += 1) {
+          const p = i * step;
+          ctx.beginPath();
+          ctx.moveTo(p, 0);
+          ctx.lineTo(p, 512);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(0, p);
+          ctx.lineTo(512, p);
+          ctx.stroke();
+        }
+        ctx.strokeStyle = '#f4d35e';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(256, 0);
+        ctx.lineTo(256, 512);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(0, 256);
+        ctx.lineTo(512, 256);
+        ctx.stroke();
+        return canvas;
+      }
+
+      function checkRow(label, ok) {
+        const item = document.createElement('li');
+        const name = document.createElement('span');
+        const value = document.createElement('span');
+        name.textContent = label;
+        value.textContent = ok ? 'Yes' : 'No';
+        value.className = ok ? 'yes' : 'no';
+        item.append(name, value);
+        return item;
+      }
+
+      const scene = document.getElementById('scene');
+      let sceneReady = false;
+      let vrSupported = false;
+      let arSupported = false;
+
+      function syncButtons() {
+        enterVr.disabled = !(sceneReady && vrSupported);
+        enterAr.disabled = !(sceneReady && arSupported);
+      }
+
+      function onSceneLoaded() {
+        if (sceneReady) return;
+        sceneReady = true;
+        const floor = document.getElementById('floor');
+        const mesh = floor && floor.getObject3D('mesh');
+        if (mesh && mesh.material) {
+          const texture = new THREE.CanvasTexture(paintGrid());
+          if (THREE.SRGBColorSpace) texture.colorSpace = THREE.SRGBColorSpace;
+          texture.needsUpdate = true;
+          mesh.material.map = texture;
+          mesh.material.needsUpdate = true;
+        }
+        noteEl.textContent = 'Stand in the yellow ring. Point at a coloured orb and click.';
+        syncButtons();
+      }
+
+      scene.addEventListener('loaded', onSceneLoaded);
+      if (scene.hasLoaded) onSceneLoaded();
+
+      function setImmersive(active) {
+        const reticle = document.getElementById('reticle');
+        if (!reticle) return;
+        reticle.setAttribute('visible', !active);
+        reticle.setAttribute('raycaster', 'enabled', !active);
+      }
+
+      scene.addEventListener('enter-vr', () => {
+        const session = scene.renderer && scene.renderer.xr && scene.renderer.xr.getSession();
+        const mode = session && session.mode === 'immersive-ar' ? 'AR' : 'VR';
+        noteEl.textContent = mode + ' session started. Point a controller at an orb and press the trigger.';
+        setImmersive(true);
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      });
+      scene.addEventListener('exit-vr', () => {
+        noteEl.textContent = 'Back on the screen. Drag to look, WASD to walk, click an orb to play.';
+        setImmersive(false);
+      });
+
+      enterVr.addEventListener('click', () => scene.enterVR());
+      enterAr.addEventListener('click', () => scene.enterAR());
+
+      const secure = window.isSecureContext;
+      checksEl.replaceChildren(checkRow('Secure page', secure), checkRow('WebXR', !!navigator.xr));
+
+      if (!navigator.xr) {
+        noteEl.textContent = secure
+          ? 'This browser has no WebXR. You can still walk the room on screen.'
+          : 'Open this page on https or localhost before trying a headset.';
+        return;
+      }
+
+      Promise.all([
+        navigator.xr.isSessionSupported('immersive-vr').catch(() => false),
+        navigator.xr.isSessionSupported('immersive-ar').catch(() => false)
+      ]).then(([vr, ar]) => {
+        vrSupported = vr;
+        arSupported = ar;
+        checksEl.replaceChildren(
+          checkRow('Secure page', secure),
+          checkRow('WebXR', true),
+          checkRow('Immersive VR', vr),
+          checkRow('Immersive AR', ar)
+        );
+        if (!secure) {
+          noteEl.textContent = 'This page is not a secure context. Headsets only start WebXR on https or localhost.';
+        } else if (!vr && !ar && sceneReady) {
+          noteEl.textContent = 'No immersive headset detected. Drag to look around and click an orb.';
+        }
+        syncButtons();
+      });
+    })();
+  </script>
+</body>
+</html>

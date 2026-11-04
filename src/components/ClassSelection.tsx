@@ -192,6 +192,7 @@ export const ClassSelection: React.FC<ClassSelectionProps> = ({
     { name: 'Documentary Planning', icon: '🎬', requiresClass: false },
     { name: 'Auto Scroll', icon: '📜', requiresClass: false },
     { name: 'Mini Games', icon: '🎮', requiresClass: false },
+    { name: 'Test Space', icon: '🥽', requiresClass: false },
     { name: 'Drone & Beat', icon: '🎵', requiresClass: false },
     { name: 'Nature Bingo', icon: '🌿', requiresClass: false }
   ].filter((activity) => import.meta.env.DEV || !isDevOnlySession(activity.name));

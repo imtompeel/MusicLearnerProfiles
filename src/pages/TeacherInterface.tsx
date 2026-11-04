@@ -32,6 +32,9 @@ const ColourTrackerSession = lazy(() =>
 const MiniGamesSession = lazy(() =>
   import('../components/MiniGamesSession').then((m) => ({ default: m.MiniGamesSession }))
 );
+const TestSpaceSession = lazy(() =>
+  import('../components/TestSpaceSession').then((m) => ({ default: m.TestSpaceSession }))
+);
 const DroneBeatSession = lazy(() =>
   import('../components/DroneBeatSession').then((m) => ({ default: m.DroneBeatSession }))
 );
@@ -275,6 +278,10 @@ export const TeacherInterface: React.FC = () => {
   // Render Mini Games if selected
   if (currentSession === 'Mini Games') {
     return withSessionShell(<MiniGamesSession onBack={handleBackToSessions} />);
+  }
+
+  if (currentSession === 'Test Space') {
+    return withSessionShell(<TestSpaceSession onBack={handleBackToSessions} />);
   }
 
   // Render Drone & Beat if selected

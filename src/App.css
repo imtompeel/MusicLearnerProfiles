@@ -6354,6 +6354,49 @@ body.mix-zone-dragging .colour-tracker-session {
   background: #fff;
 }
 
+.test-space-session .mini-games-header-row {
+  flex-wrap: wrap;
+}
+
+.test-space-open {
+  margin-left: auto;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.test-space-url {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin-top: 8px;
+  font-size: 0.85rem;
+  color: #333;
+}
+
+.test-space-url-row {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  max-width: 640px;
+}
+
+.test-space-url input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  padding: 6px 8px;
+  border: 1px solid #ccd;
+  border-radius: 8px;
+  background: #fff;
+  color: #12244f;
+}
+
+.test-space-session .mini-games-frame-wrap {
+  min-height: 70vh;
+}
+
 /* Drone & Beat Session */
 .drone-beat-session {
   max-width: 1100px;
