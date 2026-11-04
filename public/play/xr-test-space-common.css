@@ -1,0 +1,132 @@
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #0d1f4a;
+  color: #fff;
+  font-family: "Nunito", "Segoe UI", sans-serif;
+  touch-action: none;
+}
+.engine-badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  vertical-align: middle;
+  background: rgba(244, 211, 94, 0.25);
+  border: 1px solid #f4d35e;
+  color: #f4d35e;
+}
+.hud {
+  position: fixed;
+  z-index: 10;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: max(10px, env(safe-area-inset-top)) 12px 0;
+  pointer-events: none;
+}
+.panel {
+  pointer-events: auto;
+  background: rgba(18, 36, 79, 0.9);
+  border: 2px solid #fff;
+  border-radius: 14px;
+  padding: 12px 14px;
+  max-width: min(360px, 92vw);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+h1 {
+  margin: 0 0 6px;
+  font-size: 1.15rem;
+  letter-spacing: 0.02em;
+}
+p { margin: 0; line-height: 1.35; }
+.hint { margin-top: 8px; font-size: 0.92rem; }
+.checks { margin: 8px 0 0; padding: 0; list-style: none; font-size: 0.88rem; }
+.checks li { display: flex; justify-content: space-between; gap: 16px; padding: 2px 0; }
+.yes { color: #b6f3c0; }
+.no { color: #ffd0d3; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+button, .back-link, .link-btn {
+  appearance: none;
+  border: 0;
+  border-radius: 10px;
+  padding: 8px 12px;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  color: #12244f;
+  background: #f4d35e;
+}
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+.back-link { background: #fff; }
+.link-btn { background: #4aa3ff; color: #fff; }
+body.framed .back-link { display: none; }
+body.ar-active { background: transparent; }
+body.ar-active .hud .panel { background: rgba(18, 36, 79, 0.82); }
+/* Full viewport for headset / room camera — HUD stays available on desktop only */
+body.xr-active,
+body.camera-fullscreen {
+  background: transparent;
+}
+body.xr-active .hud,
+body.camera-fullscreen .hud {
+  display: none !important;
+}
+body.xr-active a-scene,
+body.camera-fullscreen a-scene,
+body.xr-active #canvas-host,
+body.camera-fullscreen #canvas-host {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  z-index: 5;
+}
+body.framed.xr-active .hud,
+body.framed.camera-fullscreen .hud {
+  display: none !important;
+}
+.xr-exit-hint {
+  display: none;
+  position: fixed;
+  z-index: 20;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: rgba(18, 36, 79, 0.88);
+  border: 2px solid #f4d35e;
+  font-size: 0.88rem;
+  pointer-events: none;
+}
+body.xr-active .xr-exit-hint,
+body.camera-fullscreen .xr-exit-hint {
+  display: block;
+}
+#load-error { display: none; color: #ffd0d3; margin-top: 8px; }
+#load-error.visible { display: block; }
+#canvas-host {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+}
+#canvas-host canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}

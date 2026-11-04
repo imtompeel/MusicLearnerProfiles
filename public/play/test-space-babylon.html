@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d1f4a" />
+  <title>Wilson Stuart — Test Space (Babylon.js)</title>
+  <link rel="stylesheet" href="xr-test-space-common.css" />
+  <script src="xr-test-space-common.js"></script>
+  <script src="https://cdn.babylonjs.com/babylon.js"></script>
+  <script src="https://cdn.babylonjs.com/gui/babylon.gui.min.js"></script>
+</head>
+<body>
+  <div class="hud">
+    <section class="panel">
+      <h1>Test Space <span class="engine-badge">Babylon.js</span></h1>
+      <p id="note">Loading the room…</p>
+      <p class="hint">Drag to look. WASD to walk. Click a coloured orb to play a note. Same layout as the A-Frame and Three.js rooms — notice Babylon’s scene graph and WebXR helper.</p>
+      <p id="load-error"></p>
+      <p class="hint"><a class="link-btn" href="test-space-xr-compare.html">Compare all three engines</a></p>
+    </section>
+    <section class="panel">
+      <p>Headset check</p>
+      <ul class="checks" id="checks"><li><span>Secure page</span><span>…</span></li></ul>
+      <div class="actions">
+        <button type="button" id="enter-vr" disabled>Enter VR</button>
+        <button type="button" id="enter-ar" disabled>Enter AR</button>
+        <a class="back-link" href="/">Back to sessions</a>
+      </div>
+    </section>
+  </div>
+  <p class="xr-exit-hint" aria-live="polite">Immersive view — exit VR/AR from your headset system menu.</p>
+  <div id="canvas-host"></div>
+
+  <script>
+    (function () {
+      const { paintGrid, playToneAt, probeWebXR, ORBS } = window.XRTestSpaceCommon;
+      const noteEl = document.getElementById('note');
+      const errorEl = document.getElementById('load-error');
+      const checksEl = document.getElementById('checks');
+      const enterVr = document.getElementById('enter-vr');
+      const enterAr = document.getElementById('enter-ar');
+      const host = document.getElementById('canvas-host');
+
+      if (window.self !== window.top) document.body.classList.add('framed');
+
+      let vrSupported = false;
+      let arSupported = false;
+      let sceneReady = false;
+      let xrHelper = null;
+
+      function syncButtons() {
+        enterVr.disabled = !(sceneReady && vrSupported && xrHelper);
+        enterAr.disabled = !(sceneReady && arSupported && xrHelper);
+      }
+
+      function listenerPoseFromCamera(camera) {
+        const forward = camera.getForwardRay().direction;
+        const up = camera.upVector;
+        return {
+          x: camera.position.x,
+          y: camera.position.y,
+          z: camera.position.z,
+          fx: forward.x,
+          fy: forward.y,
+          fz: forward.z,
+          ux: up.x,
+          uy: up.y,
+          uz: up.z
+        };
+      }
+
+      if (!window.BABYLON) {
+        errorEl.textContent = 'Babylon.js did not load. Check the network connection and reload.';
+        errorEl.classList.add('visible');
+        noteEl.textContent = 'The 3D room did not start.';
+        return;
+      }
+
+      try {
+        const canvas = document.createElement('canvas');
+        host.appendChild(canvas);
+
+        const engine = new BABYLON.Engine(canvas, true, {
+          preserveDrawingBuffer: true,
+          stencil: true,
+          antialias: true
+        }, true);
+
+        const scene = new BABYLON.Scene(engine);
+        scene.clearColor = new BABYLON.Color4(0.05, 0.12, 0.29, 1);
+
+        const camera = new BABYLON.UniversalCamera('cam', new BABYLON.Vector3(0, 1.6, 3), scene);
+        camera.minZ = 0.08;
+        camera.speed = 0;
+        camera.inertia = 0.75;
+        camera.angularSensibility = 2200;
+        camera.attachControl(canvas, true);
+
+        const virtualRoom = new BABYLON.TransformNode('virtualRoom', scene);
+
+        const gridCanvas = paintGrid();
+        const floorTex = new BABYLON.DynamicTexture('floorGrid', { width: 512, height: 512 }, scene, false);
+        const floorCtx = floorTex.getContext();
+        floorCtx.drawImage(gridCanvas, 0, 0);
+        floorTex.update();
+
+        const floor = BABYLON.MeshBuilder.CreateGround('floor', { width: 10, height: 10 }, scene);
+        floor.parent = virtualRoom;
+        const floorMat = new BABYLON.StandardMaterial('floorMat', scene);
+        floorMat.diffuseTexture = floorTex;
+        floorMat.specularColor = new BABYLON.Color3(0.1, 0.1, 0.1);
+        floor.material = floorMat;
+
+        const wallMat = new BABYLON.StandardMaterial('wallMat', scene);
+        wallMat.diffuseColor = BABYLON.Color3.FromHexString('#1a4799');
+
+        function wall(name, pos, size) {
+          const box = BABYLON.MeshBuilder.CreateBox(name, { width: size.x, height: size.y, depth: size.z }, scene);
+          box.parent = virtualRoom;
+          box.position = pos;
+          box.material = wallMat;
+        }
+        wall('wN', new BABYLON.Vector3(0, 0.2, -5), new BABYLON.Vector3(10, 0.4, 0.12));
+        wall('wS', new BABYLON.Vector3(0, 0.2, 5), new BABYLON.Vector3(10, 0.4, 0.12));
+        wall('wW', new BABYLON.Vector3(-5, 0.2, 0), new BABYLON.Vector3(0.12, 0.4, 10));
+        wall('wE', new BABYLON.Vector3(5, 0.2, 0), new BABYLON.Vector3(0.12, 0.4, 10));
+
+        const ring = BABYLON.MeshBuilder.CreateTorus('startRing', {
+          diameter: 0.88,
+          thickness: 0.12,
+          tessellation: 48
+        }, scene);
+        ring.parent = virtualRoom;
+        ring.rotation.x = Math.PI / 2;
+        ring.position = new BABYLON.Vector3(0, 0.02, 3);
+        const ringMat = new BABYLON.StandardMaterial('ringMat', scene);
+        ringMat.emissiveColor = BABYLON.Color3.FromHexString('#f4d35e');
+        ring.material = ringMat;
+
+        const cube = BABYLON.MeshBuilder.CreateBox('scaleCube', { size: 1 }, scene);
+        cube.parent = virtualRoom;
+        cube.position = new BABYLON.Vector3(2.5, 0.5, 2);
+        const cubeMat = new BABYLON.StandardMaterial('cubeMat', scene);
+        cubeMat.diffuseColor = BABYLON.Color3.FromHexString('#f4d35e');
+        cube.material = cubeMat;
+
+        for (let i = 0; i < 3; i += 1) {
+          const pole = BABYLON.MeshBuilder.CreateCylinder('pole' + i, { height: 1.5, diameter: 0.1 }, scene);
+          pole.parent = virtualRoom;
+          pole.position = new BABYLON.Vector3(-2.15, 0.75, 2 - i);
+          pole.material = new BABYLON.StandardMaterial('pole' + i, scene);
+          pole.material.diffuseColor = BABYLON.Color3.White();
+        }
+
+        const glow = new BABYLON.GlowLayer('glow', scene, { blurKernelSize: 32 });
+        glow.intensity = 0.75;
+
+        const showcase = BABYLON.MeshBuilder.CreateIcoSphere('babylonShowcase', {
+          radius: 0.45,
+          subdivisions: 3
+        }, scene);
+        showcase.parent = virtualRoom;
+        showcase.position = new BABYLON.Vector3(0, 1.05, -1.2);
+        const pbr = new BABYLON.PBRMetallicRoughnessMaterial('showcasePbr', scene);
+        pbr.baseColor = BABYLON.Color3.FromHexString('#f4d35e');
+        pbr.metallic = 0.92;
+        pbr.roughness = 0.12;
+        showcase.material = pbr;
+        glow.addIncludedOnlyMesh(showcase);
+
+        BABYLON.Animation.CreateAndStartAnimation(
+          'showcaseSpin',
+          showcase,
+          'rotation.y',
+          30,
+          120,
+          0,
+          Math.PI * 2,
+          BABYLON.Animation.ANIMATIONLOOPMODE_CYCLE
+        );
+
+        const labelTex = BABYLON.GUI.AdvancedDynamicTexture.CreateForMesh(showcase, 512, 128);
+        const label = new BABYLON.GUI.TextBlock();
+        label.text = 'Babylon.js — PBR + GlowLayer + GUI-on-mesh';
+        label.color = 'white';
+        label.fontSize = 28;
+        label.textWrapping = true;
+        labelTex.addControl(label);
+
+        new BABYLON.HemisphericLight('hemi', new BABYLON.Vector3(0, 1, 0), scene).intensity = 0.65;
+        const dir = new BABYLON.DirectionalLight('dir', new BABYLON.Vector3(-0.4, -1, -0.3), scene);
+        dir.intensity = 0.85;
+
+        ORBS.forEach((orb, index) => {
+          const sphere = BABYLON.MeshBuilder.CreateSphere('orb' + index, { diameter: 0.56, segments: 24 }, scene);
+          sphere.parent = virtualRoom;
+          sphere.position = new BABYLON.Vector3(...orb.position);
+          const mat = new BABYLON.StandardMaterial('orbMat' + index, scene);
+          mat.diffuseColor = BABYLON.Color3.FromHexString('#' + orb.color.toString(16).padStart(6, '0'));
+          mat.emissiveColor = BABYLON.Color3.Black();
+          sphere.material = mat;
+          sphere.metadata = { orb };
+
+          sphere.actionManager = new BABYLON.ActionManager(scene);
+          sphere.actionManager.registerAction(new BABYLON.ExecuteCodeAction(BABYLON.ActionManager.OnPointerOverTrigger, () => {
+            sphere.scaling.setAll(1.12);
+          }));
+          sphere.actionManager.registerAction(new BABYLON.ExecuteCodeAction(BABYLON.ActionManager.OnPointerOutTrigger, () => {
+            sphere.scaling.setAll(1);
+          }));
+          sphere.actionManager.registerAction(new BABYLON.ExecuteCodeAction(BABYLON.ActionManager.OnPickTrigger, () => {
+            const data = sphere.metadata.orb;
+            playToneAt(
+              { x: sphere.position.x, y: sphere.position.y, z: sphere.position.z },
+              data.note,
+              data.name,
+              listenerPoseFromCamera(camera),
+              (name) => {
+                noteEl.textContent = 'Played ' + name + ' from that orb. Turn your head to hear it move.';
+              }
+            );
+            mat.emissiveColor = BABYLON.Color3.White();
+            window.setTimeout(() => { mat.emissiveColor = BABYLON.Color3.Black(); }, 180);
+          }));
+        });
+
+        const keys = {};
+        const moveKeys = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+        window.addEventListener('keydown', (e) => {
+          if (moveKeys.includes(e.code)) e.preventDefault();
+          keys[e.code] = true;
+        });
+        window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+        window.addEventListener('blur', () => { keys = {}; });
+
+        scene.onBeforeRenderObservable.add(() => {
+          if (xrHelper && xrHelper.baseExperience && xrHelper.baseExperience.state === BABYLON.WebXRState.IN_XR) return;
+
+          let x = 0;
+          let z = 0;
+          if (keys.KeyA || keys.ArrowLeft) x -= 1;
+          if (keys.KeyD || keys.ArrowRight) x += 1;
+          if (keys.KeyW || keys.ArrowUp) z += 1;
+          if (keys.KeyS || keys.ArrowDown) z -= 1;
+          if (x === 0 && z === 0) return;
+
+          const forward = camera.getDirection(BABYLON.Vector3.Forward());
+          forward.y = 0;
+          forward.normalize();
+          const right = BABYLON.Vector3.Cross(forward, BABYLON.Vector3.Up()).normalize();
+          const move = forward.scale(z).add(right.scale(x));
+          if (move.length() > 1) move.normalize();
+
+          const dt = engine.getDeltaTime() / 1000;
+          camera.position.addInPlace(move.scale(1.6 * dt));
+          const limit = 4.55;
+          camera.position.x = Math.max(-limit, Math.min(limit, camera.position.x));
+          camera.position.z = Math.max(-limit, Math.min(limit, camera.position.z));
+        });
+
+        engine.runRenderLoop(() => scene.render());
+
+        window.addEventListener('resize', () => engine.resize());
+
+        scene.createDefaultXRExperienceAsync({
+          disableDefaultUI: true,
+          disableTeleportation: true,
+          optionalFeatures: ['local-floor', 'hit-test', 'bounded-floor']
+        }).then((helper) => {
+          xrHelper = helper;
+          sceneReady = true;
+          noteEl.textContent = 'Stand in the yellow ring. Point at a coloured orb and click.';
+          syncButtons();
+
+          helper.baseExperience.onStateChangedObservable.add((state) => {
+            if (state === BABYLON.WebXRState.IN_XR) {
+              document.body.classList.add('xr-active');
+              const xrSession = helper.baseExperience.sessionManager.session;
+              const mode = xrSession && xrSession.mode;
+              if (mode === 'immersive-ar') {
+                scene.clearColor = new BABYLON.Color4(0, 0, 0, 0);
+              } else {
+                scene.clearColor = new BABYLON.Color4(0.05, 0.12, 0.29, 1);
+              }
+              noteEl.textContent = mode === 'immersive-ar'
+                ? 'Babylon AR — glowing PBR polyhedron and full grid room over passthrough.'
+                : 'Babylon VR — spin the glowing gold shape; pick orbs with your controllers.';
+              camera.detachControl();
+            } else if (state === BABYLON.WebXRState.NOT_IN_XR) {
+              document.body.classList.remove('xr-active');
+              scene.clearColor = new BABYLON.Color4(0.05, 0.12, 0.29, 1);
+              noteEl.textContent = 'Back on the screen. Drag to look, WASD to walk, click an orb to play.';
+              camera.attachControl(canvas, true);
+            }
+          });
+        }).catch((err) => {
+          errorEl.textContent = err && err.message ? err.message : 'WebXR helper failed to start.';
+          errorEl.classList.add('visible');
+          sceneReady = true;
+          noteEl.textContent = 'Room loaded without WebXR helper — desktop mode only.';
+          syncButtons();
+        });
+
+        enterVr.addEventListener('click', async () => {
+          if (!xrHelper) return;
+          try {
+            await xrHelper.baseExperience.enterXRAsync('immersive-vr', 'local-floor');
+          } catch (e) {
+            noteEl.textContent = (e && e.message) || 'Could not enter VR.';
+          }
+        });
+
+        enterAr.addEventListener('click', async () => {
+          if (!xrHelper) return;
+          try {
+            await xrHelper.baseExperience.enterXRAsync('immersive-ar', 'local');
+          } catch (e) {
+            noteEl.textContent = (e.message) || 'Could not enter AR.';
+          }
+        });
+
+        probeWebXR(checksEl, noteEl, ({ vr, ar }) => {
+          vrSupported = vr;
+          arSupported = ar;
+          syncButtons();
+        });
+      } catch (err) {
+        errorEl.textContent = err && err.message ? err.message : 'Babylon.js failed to start.';
+        errorEl.classList.add('visible');
+        noteEl.textContent = 'The 3D room did not start.';
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -4,72 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#0d1f4a" />
-  <title>Wilson Stuart — Test Space</title>
+  <title>Wilson Stuart — Test Space (A-Frame)</title>
+  <link rel="stylesheet" href="xr-test-space-common.css" />
   <style>
-    * { box-sizing: border-box; }
-    html, body {
-      margin: 0;
-      height: 100%;
-      overflow: hidden;
-      background: #0d1f4a;
-      color: #fff;
-      font-family: "Nunito", "Segoe UI", sans-serif;
-      touch-action: none;
-    }
-    .hud {
-      position: fixed;
-      z-index: 10;
-      top: 0;
-      left: 0;
-      right: 0;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 12px;
-      padding: max(10px, env(safe-area-inset-top)) 12px 0;
-      pointer-events: none;
-    }
-    .panel {
-      pointer-events: auto;
-      background: rgba(18, 36, 79, 0.9);
-      border: 2px solid #fff;
-      border-radius: 14px;
-      padding: 12px 14px;
-      max-width: min(360px, 92vw);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
-    }
-    h1 {
-      margin: 0 0 6px;
-      font-size: 1.15rem;
-      letter-spacing: 0.02em;
-    }
-    p { margin: 0; line-height: 1.35; }
-    .hint { margin-top: 8px; font-size: 0.92rem; }
-    .checks { margin: 8px 0 0; padding: 0; list-style: none; font-size: 0.88rem; }
-    .checks li { display: flex; justify-content: space-between; gap: 16px; padding: 2px 0; }
-    .yes { color: #b6f3c0; }
-    .no { color: #ffd0d3; }
-    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-    button, .back-link {
-      appearance: none;
-      border: 0;
-      border-radius: 10px;
-      padding: 8px 12px;
-      font: inherit;
-      font-weight: 700;
-      text-decoration: none;
-      cursor: pointer;
-      color: #12244f;
-      background: #f4d35e;
-    }
-    button:disabled {
-      cursor: not-allowed;
-      opacity: 0.45;
-    }
-    .back-link { background: #fff; }
-    body.framed .back-link { display: none; }
-    #load-error { display: none; color: #ffd0d3; margin-top: 8px; }
-    #load-error.visible { display: block; }
     .a-enter-vr-button, .a-enter-ar-button { display: none !important; }
   </style>
   <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
@@ -77,9 +14,10 @@
 <body>
   <div class="hud">
     <section class="panel">
-      <h1>Test Space</h1>
+      <h1>Test Space <span class="engine-badge">A-Frame</span></h1>
       <p id="note">Loading the room…</p>
-      <p class="hint">Drag to look. WASD to walk. Click a coloured orb to play a note from that spot.</p>
+      <p class="hint">Drag to look. WASD to walk. Click a coloured orb to play a note. Use <strong>Enter VR</strong> for the full virtual room (open this page full-screen, not in the small preview). <strong>Enter AR</strong> overlays the room on passthrough.</p>
+      <p class="hint"><a class="link-btn" href="test-space-xr-compare.html">Compare all three engines</a></p>
       <p id="load-error"></p>
     </section>
     <section class="panel">
@@ -90,41 +28,87 @@
       <div class="actions">
         <button type="button" id="enter-vr" disabled>Enter VR</button>
         <button type="button" id="enter-ar" disabled>Enter AR</button>
+        <button type="button" id="toggle-camera-ar">Room camera</button>
         <a class="back-link" href="/">Back to sessions</a>
       </div>
     </section>
   </div>
+  <p class="xr-exit-hint" aria-live="polite">Immersive view — leave VR/AR from your headset menu, or press Room camera / Enter VR again after exiting.</p>
 
   <a-scene
     id="scene"
-    renderer="antialias: true; colorManagement: true"
+    renderer="alpha: true; antialias: true; colorManagement: true"
+    webxr="optionalFeatures: local-floor, hit-test, bounded-floor; referenceSpaceType: local-floor"
     xr-mode-ui="enabled: false"
     device-orientation-permission-ui="enabled: false"
     loading-screen="backgroundColor: #0d1f4a; dotsColor: #f4d35e"
     background="color: #0d1f4a"
+    test-space-environment
   >
-    <a-sky color="#0d1f4a"></a-sky>
-    <a-light type="ambient" color="#d5e2ff" intensity="0.65"></a-light>
-    <a-light type="directional" color="#ffffff" intensity="0.85" position="3 6 2"></a-light>
+    <a-assets>
+      <video id="passthrough-video" playsinline webkit-playsinline crossorigin="anonymous" muted loop></video>
+    </a-assets>
 
-    <a-plane id="floor" position="0 0 0" rotation="-90 0 0" width="10" height="10" material="shader: flat; color: #ffffff"></a-plane>
-    <a-box position="0 0.2 -5" width="10" height="0.4" depth="0.12" color="#1a4799"></a-box>
-    <a-box position="0 0.2 5" width="10" height="0.4" depth="0.12" color="#1a4799"></a-box>
-    <a-box position="-5 0.2 0" width="0.12" height="0.4" depth="10" color="#1a4799"></a-box>
-    <a-box position="5 0.2 0" width="0.12" height="0.4" depth="10" color="#1a4799"></a-box>
+    <a-entity id="virtual-room">
+      <a-sky color="#0d1f4a"></a-sky>
+      <a-light type="ambient" color="#d5e2ff" intensity="0.65"></a-light>
+      <a-light type="directional" color="#ffffff" intensity="0.85" position="3 6 2"></a-light>
 
-    <a-ring position="0 0.02 3" rotation="-90 0 0" radius-inner="0.38" radius-outer="0.5" material="shader: flat; color: #f4d35e"></a-ring>
-    <a-text value="Start" position="0 0.04 3.7" rotation="-90 0 0" align="center" color="#f4d35e" width="2"></a-text>
+      <a-plane id="floor" position="0 0 0" rotation="-90 0 0" width="10" height="10" material="shader: flat; color: #ffffff"></a-plane>
+      <a-box position="0 0.2 -5" width="10" height="0.4" depth="0.12" color="#1a4799"></a-box>
+      <a-box position="0 0.2 5" width="10" height="0.4" depth="0.12" color="#1a4799"></a-box>
+      <a-box position="-5 0.2 0" width="0.12" height="0.4" depth="10" color="#1a4799"></a-box>
+      <a-box position="5 0.2 0" width="0.12" height="0.4" depth="10" color="#1a4799"></a-box>
 
-    <a-cylinder position="-2.15 0.75 2" radius="0.05" height="1.5" color="#ffffff"></a-cylinder>
-    <a-text value="1 metre" position="-2.15 1.65 2" rotation="0 180 0" align="center" color="#ffffff" width="1.8"></a-text>
-    <a-cylinder position="-2.15 0.75 1" radius="0.05" height="1.5" color="#ffffff"></a-cylinder>
-    <a-text value="2 metres" position="-2.15 1.65 1" rotation="0 180 0" align="center" color="#ffffff" width="1.8"></a-text>
-    <a-cylinder position="-2.15 0.75 0" radius="0.05" height="1.5" color="#ffffff"></a-cylinder>
-    <a-text value="3 metres" position="-2.15 1.65 0" rotation="0 180 0" align="center" color="#ffffff" width="1.8"></a-text>
+      <a-ring position="0 0.02 3" rotation="-90 0 0" radius-inner="0.38" radius-outer="0.5" material="shader: flat; color: #f4d35e"></a-ring>
+      <a-text value="Start" position="0 0.04 3.7" rotation="-90 0 0" align="center" color="#f4d35e" width="2"></a-text>
 
-    <a-box position="2.5 0.5 2" width="1" height="1" depth="1" color="#f4d35e"></a-box>
-    <a-text value="1 metre cube" position="2.5 1.2 2" rotation="0 180 0" align="center" color="#ffffff" width="2.2"></a-text>
+      <a-cylinder position="-2.15 0.75 2" radius="0.05" height="1.5" color="#ffffff"></a-cylinder>
+      <a-text value="1 metre" position="-2.15 1.65 2" rotation="0 180 0" align="center" color="#ffffff" width="1.8"></a-text>
+      <a-cylinder position="-2.15 0.75 1" radius="0.05" height="1.5" color="#ffffff"></a-cylinder>
+      <a-text value="2 metres" position="-2.15 1.65 1" rotation="0 180 0" align="center" color="#ffffff" width="1.8"></a-text>
+      <a-cylinder position="-2.15 0.75 0" radius="0.05" height="1.5" color="#ffffff"></a-cylinder>
+      <a-text value="3 metres" position="-2.15 1.65 0" rotation="0 180 0" align="center" color="#ffffff" width="1.8"></a-text>
+
+      <a-box position="2.5 0.5 2" width="1" height="1" depth="1" color="#f4d35e"></a-box>
+      <a-text value="1 metre cube" position="2.5 1.2 2" rotation="0 180 0" align="center" color="#ffffff" width="2.2"></a-text>
+
+      <a-plane position="0 2.25 -4.85" width="4.2" height="1.35" color="#12244f"></a-plane>
+      <a-text
+        value="Point at an orb and click.\nThe note plays from that orb.\nThumbstick or WASD moves you."
+        position="0 2.25 -4.82"
+        align="center"
+        color="#ffffff"
+        width="3.8"
+        wrap-count="34"
+      ></a-text>
+
+      <a-entity id="aframe-showcase" position="0 0 -1.2">
+        <a-torus-knot
+          radius="0.32"
+          radius-tubular="0.07"
+          color="#f4d35e"
+          metalness="0.6"
+          roughness="0.25"
+          animation="property: object3D.rotation.y; to: 6.283; loop: true; dur: 6000; easing: linear"
+          animation__pulse="property: scale; dir: alternate; dur: 1400; loop: true; to: 1.12 1.12 1.12; easing: easeInOutSine"
+        ></a-torus-knot>
+        <a-entity
+          geometry="primitive: ring; radiusInner: 0.55; radiusOuter: 0.58"
+          material="shader: flat; color: #4aa3ff; opacity: 0.85; transparent: true"
+          rotation="-90 0 0"
+          position="0 0.02 0"
+          animation="property: object3D.rotation.z; to: 6.283; loop: true; dur: 9000; easing: linear"
+        ></a-entity>
+        <a-text
+          value="A-Frame skill: HTML + animation mixin"
+          align="center"
+          position="0 0.95 0"
+          look-at="#head"
+          color="#ffffff"
+          width="2.4"
+        ></a-text>
+      </a-entity>
 
     <a-sphere class="interactive" position="-1.55 1.15 1.15" radius="0.28" color="#ee2a35" tone-orb="note: 261.63; name: C4"></a-sphere>
     <a-text value="C4" position="-1.55 1.58 1.15" rotation="0 180 0" align="center" color="#ffffff" width="1.2"></a-text>
@@ -134,19 +118,17 @@
     <a-text value="G4" position="0.7 1.7 0.15" rotation="0 180 0" align="center" color="#ffffff" width="1.2"></a-text>
     <a-sphere class="interactive" position="1.55 1.15 1.15" radius="0.28" color="#ffffff" tone-orb="note: 523.25; name: C5"></a-sphere>
     <a-text value="C5" position="1.55 1.58 1.15" rotation="0 180 0" align="center" color="#12244f" width="1.2"></a-text>
-
-    <a-plane position="0 2.25 -4.85" width="4.2" height="1.35" color="#12244f"></a-plane>
-    <a-text
-      value="Point at an orb and click.\nThe note plays from that orb.\nThumbstick or WASD moves you."
-      position="0 2.25 -4.82"
-      align="center"
-      color="#ffffff"
-      width="3.8"
-      wrap-count="34"
-    ></a-text>
+    </a-entity>
 
     <a-entity id="rig" position="0 0 3" test-space-move>
-      <a-entity id="head" camera look-controls="pointerLockEnabled: false" position="0 1.6 0">
+      <a-entity id="head" camera look-controls="pointerLockEnabled: false" position="0 1.6 0" camera-passthrough>
+        <a-entity
+          id="camera-feed"
+          visible="false"
+          geometry="primitive: sphere; radius: 50"
+          material="shader: flat; src: #passthrough-video; side: back; npot: true"
+          scale="-1 1 1"
+        ></a-entity>
         <a-entity
           id="reticle"
           cursor="fuse: false"
@@ -168,6 +150,12 @@
       const checksEl = document.getElementById('checks');
       const enterVr = document.getElementById('enter-vr');
       const enterAr = document.getElementById('enter-ar');
+      const toggleCameraAr = document.getElementById('toggle-camera-ar');
+
+      const environment = {
+        cameraArActive: false,
+        immersiveArActive: false
+      };
 
       if (window.self !== window.top) document.body.classList.add('framed');
 
@@ -273,6 +261,89 @@
         }
       });
 
+      function syncBackdrop() {
+        const sceneEl = document.getElementById('scene');
+        const sky = document.querySelector('#virtual-room a-sky');
+        const inCameraAr = environment.cameraArActive;
+        const inImmersiveAr = environment.immersiveArActive;
+        const passthrough = inCameraAr || inImmersiveAr;
+        if (sky) sky.setAttribute('visible', !passthrough);
+        if (sceneEl) {
+          if (passthrough) {
+            sceneEl.setAttribute('background', 'transparent');
+            sceneEl.setAttribute('renderer', 'alpha: true; antialias: true; colorManagement: true');
+          } else {
+            sceneEl.setAttribute('background', 'color', '#0d1f4a');
+            sceneEl.setAttribute('renderer', 'alpha: false; antialias: true; colorManagement: true');
+          }
+        }
+        document.body.classList.toggle('ar-active', passthrough);
+        document.body.classList.toggle('camera-fullscreen', inCameraAr);
+      }
+
+      AFRAME.registerComponent('test-space-environment', {
+        init: function () {
+          this.virtualRoom = document.getElementById('virtual-room');
+        }
+      });
+
+      AFRAME.registerComponent('camera-passthrough', {
+        init: function () {
+          this.video = document.getElementById('passthrough-video');
+          this.feed = document.getElementById('camera-feed');
+          this.stream = null;
+          this.active = false;
+          this.facingMode = 'environment';
+        },
+        start: async function () {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            throw new Error('This browser cannot use the camera.');
+          }
+          if (this.stream) return;
+          const constraints = {
+            audio: false,
+            video: {
+              facingMode: { ideal: this.facingMode }
+            }
+          };
+          this.stream = await navigator.mediaDevices.getUserMedia(constraints);
+          this.video.srcObject = this.stream;
+          await this.video.play();
+          this.feed.setAttribute('visible', true);
+          const mesh = this.feed.getObject3D('mesh');
+          if (mesh && mesh.material && mesh.material.map) {
+            mesh.material.map.needsUpdate = true;
+          }
+          this.active = true;
+          environment.cameraArActive = true;
+          syncBackdrop();
+          toggleCameraAr.textContent = 'Stop camera';
+          noteEl.textContent = 'Room camera on — full screen. You should see the grid room over your camera feed.';
+        },
+        stop: function () {
+          if (this.stream) {
+            this.stream.getTracks().forEach((track) => track.stop());
+            this.stream = null;
+          }
+          if (this.video) {
+            this.video.pause();
+            this.video.srcObject = null;
+          }
+          if (this.feed) this.feed.setAttribute('visible', false);
+          this.active = false;
+          environment.cameraArActive = false;
+          syncBackdrop();
+          document.body.classList.remove('camera-fullscreen');
+          toggleCameraAr.textContent = 'Room camera';
+        },
+        flipCamera: async function () {
+          if (!this.active) return;
+          this.facingMode = this.facingMode === 'environment' ? 'user' : 'environment';
+          this.stop();
+          await this.start();
+        }
+      });
+
       AFRAME.registerComponent('test-ray', {
         init: function () {
           const apply = () => {
@@ -330,7 +401,11 @@
         tick: function (_time, delta) {
           const head = document.getElementById('head');
           if (!head || !head.object3D) return;
-          const inVr = this.el.sceneEl.is('vr-mode');
+          const sceneEl = this.el.sceneEl;
+          const inVr = sceneEl.is('vr-mode');
+          const inImmersiveAr = environment.immersiveArActive;
+          const inCameraAr = environment.cameraArActive;
+          if (inImmersiveAr || inCameraAr) return;
           let x = 0;
           let y = 0;
           if (!inVr) {
@@ -450,18 +525,66 @@
 
       scene.addEventListener('enter-vr', () => {
         const session = scene.renderer && scene.renderer.xr && scene.renderer.xr.getSession();
-        const mode = session && session.mode === 'immersive-ar' ? 'AR' : 'VR';
-        noteEl.textContent = mode + ' session started. Point a controller at an orb and press the trigger.';
+        const isAr = !!(session && session.mode === 'immersive-ar');
+        environment.immersiveArActive = isAr;
+        syncBackdrop();
+        document.body.classList.add('xr-active');
+        const head = document.getElementById('head');
+        if (head && head.components['camera-passthrough'] && head.components['camera-passthrough'].active) {
+          head.components['camera-passthrough'].stop();
+        }
+        noteEl.textContent = isAr
+          ? 'AR — passthrough plus the full grid room and yellow showcase knot. Point and select an orb.'
+          : 'VR — you are inside the blue room. Look for the spinning yellow knot and the tone orbs.';
         setImmersive(true);
         if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
       });
       scene.addEventListener('exit-vr', () => {
-        noteEl.textContent = 'Back on the screen. Drag to look, WASD to walk, click an orb to play.';
+        environment.immersiveArActive = false;
+        syncBackdrop();
+        document.body.classList.remove('xr-active');
+        noteEl.textContent = environment.cameraArActive
+          ? 'Room camera on. Drag to look around and click an orb.'
+          : 'Back on the screen. Drag to look, WASD to walk, click an orb to play.';
         setImmersive(false);
       });
 
       enterVr.addEventListener('click', () => scene.enterVR());
       enterAr.addEventListener('click', () => scene.enterAR());
+
+      toggleCameraAr.addEventListener('click', async () => {
+        const head = document.getElementById('head');
+        const passthrough = head && head.components['camera-passthrough'];
+        if (!passthrough) return;
+        try {
+          if (passthrough.active) {
+            passthrough.stop();
+            noteEl.textContent = 'Room camera off. Drag to look, WASD to walk, click an orb to play.';
+            return;
+          }
+          if (scene.is('vr-mode')) {
+            noteEl.textContent = 'Leave VR or AR first, then turn on the room camera.';
+            return;
+          }
+          await passthrough.start();
+        } catch (error) {
+          const message = error && error.message ? error.message : 'Could not open the camera.';
+          noteEl.textContent = message + ' Allow camera access and use https or localhost.';
+        }
+      });
+
+      toggleCameraAr.addEventListener('dblclick', async (event) => {
+        event.preventDefault();
+        const head = document.getElementById('head');
+        const passthrough = head && head.components['camera-passthrough'];
+        if (!passthrough || !passthrough.active) return;
+        try {
+          await passthrough.flipCamera();
+          noteEl.textContent = 'Switched camera. Drag to look around the room.';
+        } catch {
+          noteEl.textContent = 'Could not switch camera.';
+        }
+      });
 
       const secure = window.isSecureContext;
       checksEl.replaceChildren(checkRow('Secure page', secure), checkRow('WebXR', !!navigator.xr));

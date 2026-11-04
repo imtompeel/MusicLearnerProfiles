@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d1f4a" />
+  <title>Wilson Stuart — Test Space (Three.js)</title>
+  <link rel="stylesheet" href="xr-test-space-common.css" />
+  <script src="xr-test-space-common.js"></script>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div class="hud">
+    <section class="panel">
+      <h1>Test Space <span class="engine-badge">Three.js</span></h1>
+      <p id="note">Loading the room…</p>
+      <p class="hint">Drag to look. WASD to walk. Click a coloured orb to play a note. Same room as the A-Frame and Babylon versions — compare how this engine feels.</p>
+      <p id="load-error"></p>
+      <p class="hint"><a class="link-btn" href="test-space-xr-compare.html">Compare all three engines</a></p>
+    </section>
+    <section class="panel">
+      <p>Headset check</p>
+      <ul class="checks" id="checks"><li><span>Secure page</span><span>…</span></li></ul>
+      <div class="actions">
+        <button type="button" id="enter-vr" disabled>Enter VR</button>
+        <button type="button" id="enter-ar" disabled>Enter AR</button>
+        <a class="back-link" href="/">Back to sessions</a>
+      </div>
+    </section>
+  </div>
+  <p class="xr-exit-hint" aria-live="polite">Immersive view — exit VR/AR from your headset system menu.</p>
+  <div id="canvas-host"></div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    const { paintGrid, playToneAt, probeWebXR, ORBS } = window.XRTestSpaceCommon;
+    const noteEl = document.getElementById('note');
+    const errorEl = document.getElementById('load-error');
+    const checksEl = document.getElementById('checks');
+    const enterVr = document.getElementById('enter-vr');
+    const enterAr = document.getElementById('enter-ar');
+    const host = document.getElementById('canvas-host');
+
+    if (window.self !== window.top) document.body.classList.add('framed');
+
+    let vrSupported = false;
+    let arSupported = false;
+    let sceneReady = false;
+
+    function syncButtons() {
+      enterVr.disabled = !(sceneReady && vrSupported);
+      enterAr.disabled = !(sceneReady && arSupported);
+    }
+
+    function listenerPoseFromCamera(camera) {
+      const dir = new THREE.Vector3();
+      const up = new THREE.Vector3(0, 1, 0);
+      camera.getWorldDirection(dir);
+      up.applyQuaternion(camera.quaternion);
+      return {
+        x: camera.position.x,
+        y: camera.position.y,
+        z: camera.position.z,
+        fx: dir.x,
+        fy: dir.y,
+        fz: dir.z,
+        ux: up.x,
+        uy: up.y,
+        uz: up.z
+      };
+    }
+
+    try {
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0d1f4a);
+
+      const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.08, 200);
+      const rig = new THREE.Group();
+      rig.position.set(0, 0, 3);
+      camera.position.set(0, 1.6, 0);
+      rig.add(camera);
+      scene.add(rig);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.xr.enabled = true;
+      renderer.xr.setReferenceSpaceType('local-floor');
+      host.appendChild(renderer.domElement);
+
+      let xrMode = null;
+
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enablePan = false;
+      controls.enableDamping = true;
+      controls.target.set(0, 1.6, -2);
+      controls.minDistance = 0.5;
+      controls.maxDistance = 12;
+      controls.maxPolarAngle = Math.PI * 0.92;
+
+      scene.add(new THREE.AmbientLight(0xd5e2ff, 0.65));
+      const sun = new THREE.DirectionalLight(0xffffff, 0.85);
+      sun.position.set(3, 6, 2);
+      scene.add(sun);
+
+      const virtualRoom = new THREE.Group();
+      scene.add(virtualRoom);
+
+      const gridTex = new THREE.CanvasTexture(paintGrid());
+      if (THREE.SRGBColorSpace) gridTex.colorSpace = THREE.SRGBColorSpace;
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(10, 10),
+        new THREE.MeshStandardMaterial({ map: gridTex, roughness: 0.9 })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      virtualRoom.add(floor);
+
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0x1a4799, roughness: 0.85 });
+      const mkWall = (x, y, z, w, h, d) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
+        m.position.set(x, y, z);
+        virtualRoom.add(m);
+      };
+      mkWall(0, 0.2, -5, 10, 0.4, 0.12);
+      mkWall(0, 0.2, 5, 10, 0.4, 0.12);
+      mkWall(-5, 0.2, 0, 0.12, 0.4, 10);
+      mkWall(5, 0.2, 0, 0.12, 0.4, 10);
+
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.38, 0.5, 48),
+        new THREE.MeshBasicMaterial({ color: 0xf4d35e, side: THREE.DoubleSide })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(0, 0.02, 3);
+      virtualRoom.add(ring);
+
+      const cube = new THREE.Mesh(
+        new THREE.BoxGeometry(1, 1, 1),
+        new THREE.MeshStandardMaterial({ color: 0xf4d35e, roughness: 0.5 })
+      );
+      cube.position.set(2.5, 0.5, 2);
+      virtualRoom.add(cube);
+
+      for (let i = 0; i < 3; i += 1) {
+        const pole = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.05, 0.05, 1.5, 16),
+          new THREE.MeshStandardMaterial({ color: 0xffffff })
+        );
+        pole.position.set(-2.15, 0.75, 2 - i);
+        virtualRoom.add(pole);
+      }
+
+      const showcaseUniforms = { uTime: { value: 0 } };
+      const showcase = new THREE.Mesh(
+        new THREE.TorusKnotGeometry(0.32, 0.08, 128, 16),
+        new THREE.ShaderMaterial({
+          uniforms: showcaseUniforms,
+          vertexShader: `
+            varying vec3 vPos;
+            void main() {
+              vPos = position;
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+          `,
+          fragmentShader: `
+            uniform float uTime;
+            varying vec3 vPos;
+            void main() {
+              float band = sin(vPos.y * 6.0 + uTime * 2.0) * 0.5 + 0.5;
+              vec3 a = vec3(0.96, 0.83, 0.37);
+              vec3 b = vec3(0.09, 0.28, 0.6);
+              vec3 c = mix(a, b, band);
+              gl_FragColor = vec4(c, 1.0);
+            }
+          `
+        })
+      );
+      showcase.position.set(0, 1.05, -1.2);
+      virtualRoom.add(showcase);
+
+      const particleCount = 600;
+      const particleGeo = new THREE.BufferGeometry();
+      const particlePositions = new Float32Array(particleCount * 3);
+      for (let i = 0; i < particleCount; i += 1) {
+        const r = 0.55 + Math.random() * 0.35;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        particlePositions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+        particlePositions[i * 3 + 1] = r * Math.cos(phi);
+        particlePositions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+      }
+      particleGeo.setAttribute('position', new THREE.BufferAttribute(particlePositions, 3));
+      const particles = new THREE.Points(
+        particleGeo,
+        new THREE.PointsMaterial({ color: 0x4aa3ff, size: 0.035, transparent: true, opacity: 0.85 })
+      );
+      particles.position.copy(showcase.position);
+      virtualRoom.add(particles);
+
+      const orbMeshes = [];
+      ORBS.forEach((orb) => {
+        const mesh = new THREE.Mesh(
+          new THREE.SphereGeometry(0.28, 32, 32),
+          new THREE.MeshStandardMaterial({
+            color: orb.color,
+            emissive: 0x000000,
+            emissiveIntensity: 0,
+            roughness: 0.35
+          })
+        );
+        mesh.position.set(...orb.position);
+        mesh.userData.orb = orb;
+        virtualRoom.add(mesh);
+        orbMeshes.push(mesh);
+      });
+
+      function bindController(index) {
+        const controller = renderer.xr.getController(index);
+        const lineGeo = new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(0, 0, 0),
+          new THREE.Vector3(0, 0, -1)
+        ]);
+        const line = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0xf4d35e }));
+        line.scale.z = 4;
+        line.name = 'line';
+        controller.add(line);
+        controller.addEventListener('selectstart', () => {
+          const tempMatrix = new THREE.Matrix4();
+          tempMatrix.identity().extractRotation(controller.matrixWorld);
+          const origin = new THREE.Vector3().setFromMatrixPosition(controller.matrixWorld);
+          const direction = new THREE.Vector3(0, 0, -1).applyMatrix4(tempMatrix);
+          raycaster.set(origin, direction);
+          const hits = raycaster.intersectObjects(orbMeshes, false);
+          if (hits.length) playOrb(hits[0].object);
+        });
+        scene.add(controller);
+      }
+      bindController(0);
+      bindController(1);
+
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+      let hovered = null;
+
+      function flashOrb(mesh) {
+        mesh.material.emissive.setHex(0xffffff);
+        mesh.material.emissiveIntensity = 0.7;
+        window.setTimeout(() => { mesh.material.emissiveIntensity = 0; }, 180);
+      }
+
+      function playOrb(mesh) {
+        const orb = mesh.userData.orb;
+        const world = new THREE.Vector3();
+        mesh.getWorldPosition(world);
+        playToneAt(
+          { x: world.x, y: world.y, z: world.z },
+          orb.note,
+          orb.name,
+          listenerPoseFromCamera(camera),
+          (name) => {
+            noteEl.textContent = 'Played ' + name + ' from that orb. Turn your head to hear it move.';
+          }
+        );
+        flashOrb(mesh);
+      }
+
+      renderer.domElement.addEventListener('pointermove', (event) => {
+        if (renderer.xr.isPresenting) return;
+        pointer.x = (event.clientX / window.innerWidth) * 2 - 1;
+        pointer.y = -(event.clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const hits = raycaster.intersectObjects(orbMeshes, false);
+        const next = hits.length ? hits[0].object : null;
+        if (hovered && hovered !== next) hovered.scale.set(1, 1, 1);
+        hovered = next;
+        if (hovered) hovered.scale.set(1.12, 1.12, 1.12);
+      });
+
+      renderer.domElement.addEventListener('click', () => {
+        if (renderer.xr.isPresenting) return;
+        if (hovered) playOrb(hovered);
+      });
+
+      const keys = {};
+      const moveKeys = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+      window.addEventListener('keydown', (e) => {
+        if (moveKeys.includes(e.code)) e.preventDefault();
+        keys[e.code] = true;
+      });
+      window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+      window.addEventListener('blur', () => { Object.keys(keys).forEach((k) => { keys[k] = false; }); });
+
+      const forward = new THREE.Vector3();
+      const right = new THREE.Vector3();
+      const up = new THREE.Vector3(0, 1, 0);
+      const clock = new THREE.Clock();
+
+      function updateMovement(delta) {
+        if (renderer.xr.isPresenting) return;
+        let x = 0;
+        let y = 0;
+        if (keys.KeyA || keys.ArrowLeft) x -= 1;
+        if (keys.KeyD || keys.ArrowRight) x += 1;
+        if (keys.KeyW || keys.ArrowUp) y -= 1;
+        if (keys.KeyS || keys.ArrowDown) y += 1;
+        if (x === 0 && y === 0) return;
+
+        camera.getWorldDirection(forward);
+        forward.y = 0;
+        if (forward.lengthSq() < 0.0001) forward.set(0, 0, -1);
+        forward.normalize();
+        right.crossVectors(forward, up).normalize();
+        forward.multiplyScalar(-y);
+        right.multiplyScalar(x);
+        forward.add(right);
+        if (forward.lengthSq() > 1) forward.normalize();
+
+        const distance = delta * 1.6;
+        rig.position.addScaledVector(forward, distance);
+        const limit = 4.55;
+        rig.position.x = Math.max(-limit, Math.min(limit, rig.position.x));
+        rig.position.z = Math.max(-limit, Math.min(limit, rig.position.z));
+      }
+
+      renderer.setAnimationLoop(() => {
+        const delta = Math.min(0.05, clock.getDelta());
+        showcaseUniforms.uTime.value += delta;
+        showcase.rotation.y += delta * 0.85;
+        particles.rotation.y -= delta * 0.35;
+        updateMovement(delta);
+        if (!renderer.xr.isPresenting) controls.update();
+        renderer.render(scene, camera);
+      });
+
+      function onResize() {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      }
+      window.addEventListener('resize', onResize);
+
+      sceneReady = true;
+      noteEl.textContent = 'Stand in the yellow ring. Point at a coloured orb and click.';
+      syncButtons();
+
+      function applyXrPresentation(mode) {
+        xrMode = mode;
+        if (mode === 'immersive-ar') {
+          scene.background = null;
+          renderer.setClearColor(0x000000, 0);
+        } else {
+          scene.background = new THREE.Color(0x0d1f4a);
+          renderer.setClearColor(0x0d1f4a, 1);
+        }
+      }
+
+      async function startXR(mode) {
+        applyXrPresentation(mode);
+        const init = {
+          optionalFeatures: ['local-floor', 'bounded-floor', 'hit-test']
+        };
+        const session = await navigator.xr.requestSession(mode, init);
+        await renderer.xr.setSession(session);
+      }
+
+      enterVr.addEventListener('click', async () => {
+        try {
+          await startXR('immersive-vr');
+        } catch (e) {
+          noteEl.textContent = (e && e.message) || 'Could not enter VR.';
+        }
+      });
+      enterAr.addEventListener('click', async () => {
+        try {
+          await startXR('immersive-ar');
+        } catch (e) {
+          noteEl.textContent = (e && e.message) || 'Could not enter AR.';
+        }
+      });
+
+      renderer.xr.addEventListener('sessionstart', () => {
+        controls.enabled = false;
+        document.body.classList.add('xr-active');
+        const session = renderer.xr.getSession();
+        const isAr = session && session.mode === 'immersive-ar';
+        applyXrPresentation(session.mode);
+        noteEl.textContent = isAr
+          ? 'Three.js AR — custom shader knot, particle halo, full grid room on passthrough. Trigger selects orbs.'
+          : 'Three.js VR — you are in the room. Look for the shader knot; use controller rays on the orbs.';
+      });
+      renderer.xr.addEventListener('sessionend', () => {
+        controls.enabled = true;
+        document.body.classList.remove('xr-active');
+        applyXrPresentation(null);
+        scene.background = new THREE.Color(0x0d1f4a);
+        renderer.setClearColor(0x0d1f4a, 1);
+        noteEl.textContent = 'Back on the screen. Drag to look, WASD to walk, click an orb to play.';
+      });
+
+      probeWebXR(checksEl, noteEl, ({ vr, ar }) => {
+        vrSupported = vr;
+        arSupported = ar;
+        syncButtons();
+      });
+    } catch (err) {
+      errorEl.textContent = err && err.message ? err.message : 'Three.js failed to start.';
+      errorEl.classList.add('visible');
+      noteEl.textContent = 'The 3D room did not start.';
+    }
+  </script>
+</body>
+</html>

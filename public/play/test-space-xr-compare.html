@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d1f4a" />
+  <title>Wilson Stuart — XR engine comparison</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100%;
+      background: #0d1f4a;
+      color: #fff;
+      font-family: "Nunito", "Segoe UI", sans-serif;
+      line-height: 1.45;
+    }
+    .wrap {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 24px 16px 48px;
+    }
+    h1 { margin: 0 0 8px; font-size: 1.6rem; }
+    .lede { margin: 0 0 20px; max-width: 70ch; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 20px 0 28px;
+      font-size: 0.95rem;
+    }
+    th, td {
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      padding: 10px 12px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: #12244f; }
+    tr:nth-child(even) td { background: rgba(18, 36, 79, 0.55); }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: rgba(18, 36, 79, 0.92);
+      border: 2px solid #fff;
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    }
+    .card h2 { margin: 0 0 8px; font-size: 1.15rem; }
+    .tag {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .tag-aframe { background: #ee2a35; color: #fff; }
+    .tag-three { background: #f4d35e; color: #12244f; }
+    .tag-babylon { background: #4aa3ff; color: #12244f; }
+    ul { margin: 8px 0 14px; padding-left: 1.2rem; }
+    a.btn {
+      display: inline-block;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-weight: 700;
+      text-decoration: none;
+      color: #12244f;
+      background: #f4d35e;
+    }
+    a.btn-secondary {
+      background: #fff;
+      margin-left: 8px;
+    }
+    .back {
+      display: inline-block;
+      margin-bottom: 16px;
+      color: #f4d35e;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <a class="back" href="/">← Back to sessions</a>
+    <h1>WebXR test spaces — engine comparison</h1>
+    <p class="lede">
+      Each link opens the same Wilson Stuart room: floor grid, scale markers, four tone orbs (positional audio),
+      WASD on desktop, and Enter VR / Enter AR where your browser supports it. Try the same actions in each engine
+      to feel how declarative HTML (A-Frame), low-level Three.js, and Babylon.js differ.
+    </p>
+
+    <table>
+      <thead>
+        <tr>
+          <th></th>
+          <th>A-Frame</th>
+          <th>Three.js</th>
+          <th>Babylon.js</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th>What it is</th>
+          <td>HTML entities + components on top of Three.js</td>
+          <td>Core WebGL library — you wire scene, loop, and XR yourself</td>
+          <td>Full game engine: scene tools, materials, WebXR helper</td>
+        </tr>
+        <tr>
+          <th>Authoring style</th>
+          <td>Declarative tags (<code>&lt;a-box&gt;</code>, custom components)</td>
+          <td>Imperative JavaScript (meshes, groups, render loop)</td>
+          <td>Imperative API + builders (<code>CreateBox</code>, action manager)</td>
+        </tr>
+        <tr>
+          <th>WebXR in this demo</th>
+          <td>Built-in <code>webxr</code> + <code>enterVR()</code> / <code>enterAR()</code></td>
+          <td><code>renderer.xr</code> + Three’s VR/AR button helpers</td>
+          <td><code>createDefaultXRExperienceAsync</code> + <code>enterXRAsync</code></td>
+        </tr>
+        <tr>
+          <th>Signature showcase object</th>
+          <td>Animated <code>a-torus-knot</code> + HTML text (look-at)</td>
+          <td>Custom GLSL shader knot + point cloud + XR controller rays</td>
+          <td>PBR icosphere + GlowLayer + GUI texture on mesh</td>
+        </tr>
+        <tr>
+          <th>VR tip</th>
+          <td colspan="3">Open each room <strong>full page</strong> (not the app iframe). Enter VR shows the full grid room; AR keeps passthrough with the room visible.</td>
+        </tr>
+        <tr>
+          <th>Typical trade-off</th>
+          <td>Fastest to prototype VR in HTML</td>
+          <td>Most control, most boilerplate</td>
+          <td>Rich tooling; heavier runtime</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="cards">
+      <article class="card">
+        <span class="tag tag-aframe">A-Frame</span>
+        <h2>Test Space (original)</h2>
+        <ul>
+          <li>Custom components for movement, orbs, and room camera</li>
+          <li>Best match for “VR as markup” workflows</li>
+        </ul>
+        <a class="btn" href="test-space.html">Open A-Frame room</a>
+      </article>
+      <article class="card">
+        <span class="tag tag-three">Three.js</span>
+        <h2>Test Space (Three.js)</h2>
+        <ul>
+          <li>ES modules from CDN, OrbitControls + manual WASD rig</li>
+          <li>Ray picking for orbs on desktop</li>
+        </ul>
+        <a class="btn" href="test-space-three.html">Open Three.js room</a>
+      </article>
+      <article class="card">
+        <span class="tag tag-babylon">Babylon.js</span>
+        <h2>Test Space (Babylon.js)</h2>
+        <ul>
+          <li>UniversalCamera + ActionManager picks</li>
+          <li>Default WebXR experience (custom Enter buttons)</li>
+        </ul>
+        <a class="btn" href="test-space-babylon.html">Open Babylon room</a>
+      </article>
+    </div>
+
+    <p class="lede" style="margin-top: 24px;">
+      Tip: open two rooms in separate tabs on a headset browser, or use the in-app session preview iframe for A-Frame only.
+      For a fair XR test, use <strong>https</strong> or <strong>localhost</strong>.
+    </p>
+  </div>
+</body>
+</html>

@@ -6365,6 +6365,20 @@ body.mix-zone-dragging .colour-tracker-session {
   align-items: center;
 }
 
+.test-space-engine-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  align-items: center;
+}
+
+.test-space-engine-blurb {
+  margin: 8px 0 0;
+  font-size: 0.9rem;
+  color: #444;
+}
+
 .test-space-url {
   display: flex;
   flex-direction: column;
