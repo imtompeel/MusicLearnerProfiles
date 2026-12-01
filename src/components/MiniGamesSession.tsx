@@ -40,6 +40,20 @@ const MINI_GAMES: MiniGame[] = [
     description: 'Canteen chaos — splat the right colours.',
     icon: '🍕',
     file: 'food-fight.html'
+  },
+  {
+    id: 'pump-puff',
+    name: 'Pump Puff',
+    description: 'Pump the air. Dodge the wind and the birds.',
+    icon: '🎈',
+    file: 'pump-puff.html'
+  },
+  {
+    id: 'bhangra-dj',
+    name: 'Bhangra DJ',
+    description: 'A turbaned DJ drops different ragas over a dhol beat.',
+    icon: '🥁',
+    file: 'bhangra-dj.html'
   }
 ];
 

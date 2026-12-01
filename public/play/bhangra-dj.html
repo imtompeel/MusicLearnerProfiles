@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Wilson Stuart — Bhangra DJ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ws-blue: #1a4799;
+      --ws-red: #ee2a35;
+      --custard: #f4d35e;
+      --ink: #12244f;
+      --cream: #ffffff;
+      --panel: rgba(18, 36, 79, 0.88);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      background: #0d1b4a;
+      color: var(--cream);
+      font-family: "Nunito", sans-serif;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    canvas#stage {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    button { font: inherit; }
+
+    button:focus-visible {
+      outline: 4px solid var(--custard);
+      outline-offset: 3px;
+    }
+
+    .hud {
+      position: fixed;
+      inset: 0 0 auto 0;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .top {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: start;
+      gap: 0.6rem;
+      padding: 0.7rem 0.7rem 0;
+    }
+
+    .side {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .side.right { justify-content: flex-end; }
+
+    .who {
+      font-family: "Bungee", sans-serif;
+      font-size: clamp(0.85rem, 2.2vw, 1.25rem);
+      line-height: 1;
+      padding: 0.5rem 0.7rem;
+      border: 3px solid #fff;
+      border-radius: 12px;
+      background: var(--custard);
+      color: var(--ink);
+    }
+
+    .brand {
+      display: grid;
+      justify-items: center;
+      gap: 0.35rem;
+    }
+
+    .hud-logo {
+      height: clamp(36px, 6vh, 52px);
+      width: auto;
+      background: #fff;
+      padding: 0.2rem 0.4rem;
+      border-radius: 8px;
+      box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.25);
+    }
+
+    .swara {
+      min-width: 7rem;
+      text-align: center;
+      padding: 0.35rem 0.75rem 0.4rem;
+      background: var(--panel);
+      border: 3px solid #fff;
+      border-radius: 14px;
+    }
+
+    .swara span {
+      display: block;
+      font-size: 0.62rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      opacity: 0.75;
+    }
+
+    .swara b {
+      font-family: "Bungee", sans-serif;
+      font-size: clamp(1.3rem, 3.4vw, 2rem);
+      line-height: 1;
+      color: var(--custard);
+    }
+
+    .mini-btn {
+      pointer-events: auto;
+      appearance: none;
+      border: 3px solid #fff;
+      background: var(--panel);
+      color: #fff;
+      font-family: "Bungee", sans-serif;
+      font-size: 0.85rem;
+      padding: 0.55rem 0.8rem;
+      border-radius: 12px;
+      min-height: 2.8rem;
+      cursor: pointer;
+    }
+
+    .pads {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 3;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.5rem;
+      padding: 0.55rem;
+      pointer-events: none;
+    }
+
+    .raga {
+      pointer-events: auto;
+      appearance: none;
+      text-align: left;
+      border: 4px solid #fff;
+      border-radius: 18px;
+      padding: 0.55rem 0.7rem 0.65rem;
+      background: var(--panel);
+      color: #fff;
+      cursor: pointer;
+      min-height: 5.4rem;
+      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.28);
+    }
+
+    .raga b {
+      display: block;
+      font-family: "Bungee", sans-serif;
+      font-size: clamp(0.85rem, 2vw, 1.2rem);
+      line-height: 1.05;
+      color: var(--rag, var(--custard));
+    }
+
+    .raga small, .raga span {
+      display: block;
+      font-weight: 800;
+      line-height: 1.25;
+    }
+
+    .raga small {
+      margin-top: 0.2rem;
+      font-size: clamp(0.72rem, 1.5vw, 0.86rem);
+      opacity: 0.9;
+    }
+
+    .raga span {
+      margin-top: 0.15rem;
+      font-size: clamp(0.68rem, 1.4vw, 0.8rem);
+      letter-spacing: 0.01em;
+      color: var(--custard);
+    }
+
+    .raga.on {
+      background: #fff;
+      color: var(--ink);
+      border-color: var(--rag, var(--custard));
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.28);
+    }
+
+    .raga.on small { color: var(--ink); }
+    .raga.on span { color: var(--ws-blue); }
+
+    .raga[data-id="bhupali"] { --rag: #f4d35e; }
+    .raga[data-id="yaman"] { --rag: #9db7ff; }
+    .raga[data-id="bhairav"] { --rag: #ff8d94; }
+    .raga[data-id="malkauns"] { --rag: #d7b0ff; }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      display: grid;
+      place-items: center;
+      padding: 1rem;
+      overflow: auto;
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(244, 211, 94, 0.18), transparent 46%),
+        rgba(10, 22, 56, 0.55);
+    }
+
+    .overlay.hidden { display: none; }
+
+    .card {
+      width: min(820px, 100%);
+      text-align: center;
+      padding: 1.3rem 1.2rem 1.25rem;
+      background: #fff;
+      color: var(--ink);
+      border: 6px solid var(--ws-blue);
+      border-radius: 28px;
+      box-shadow: 10px 12px 0 rgba(18, 36, 79, 0.28);
+    }
+
+    .brand-logo {
+      display: block;
+      width: min(340px, 76%);
+      height: auto;
+      margin: 0 auto 0.55rem;
+    }
+
+    .dj-badge {
+      width: min(220px, 54%);
+      height: auto;
+      margin: 0 auto 0.35rem;
+      display: block;
+    }
+
+    .academy {
+      display: inline-block;
+      margin: 0.15rem 0 0.7rem;
+      padding: 0.28rem 0.9rem;
+      background: var(--ws-red);
+      color: #fff;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      font-size: clamp(0.85rem, 2vw, 1.05rem);
+    }
+
+    .card h1 {
+      font-family: "Bungee", sans-serif;
+      font-size: clamp(1.8rem, 7vw, 3.5rem);
+      line-height: 0.92;
+      color: var(--ws-red);
+      text-shadow: 3px 3px 0 #d6e2ff;
+    }
+
+    .card p {
+      margin: 0.75rem auto 1rem;
+      max-width: 38rem;
+      font-size: clamp(0.95rem, 2.3vw, 1.15rem);
+      font-weight: 800;
+      line-height: 1.35;
+    }
+
+    .big-btn {
+      appearance: none;
+      border: 4px solid var(--ws-blue);
+      background: var(--ws-red);
+      color: #fff;
+      font-family: "Bungee", sans-serif;
+      font-size: clamp(1rem, 3vw, 1.45rem);
+      padding: 0.85rem 1.4rem;
+      border-radius: 18px;
+      min-width: 14rem;
+      min-height: 4.3rem;
+      box-shadow: 0 6px 0 #9a1520;
+      cursor: pointer;
+    }
+
+    .big-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #9a1520; }
+
+    @media (max-width: 720px) {
+      .pads { grid-template-columns: 1fr 1fr; }
+      .raga { min-height: 4.8rem; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="stage"></canvas>
+
+  <div class="hud" id="hud" hidden>
+    <div class="top">
+      <div class="side">
+        <div class="who" id="who">PICK ONE</div>
+      </div>
+      <div class="brand">
+        <img class="hud-logo" src="wilson-stuart-logo.png" alt="Wilson Stuart School" />
+        <div class="swara"><span id="swaraLabel">Swara</span><b id="swaraEl">—</b></div>
+      </div>
+      <div class="side right">
+        <button type="button" class="mini-btn" id="btnStop">STOP</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="pads" id="pads">
+    <button type="button" class="raga" data-id="bhupali">
+      <b>Bhupali</b>
+      <small>Evening · bright</small>
+      <span>Sa Re Ga Pa Dha</span>
+    </button>
+    <button type="button" class="raga" data-id="yaman">
+      <b>Yaman</b>
+      <small>Evening · grand</small>
+      <span>Sa Re Ga Ma♯ Pa Dha Ni</span>
+    </button>
+    <button type="button" class="raga" data-id="bhairav">
+      <b>Bhairav</b>
+      <small>Morning · strong</small>
+      <span>Sa re Ga ma Pa dha Ni</span>
+    </button>
+    <button type="button" class="raga" data-id="malkauns">
+      <b>Malkauns</b>
+      <small>Night · deep</small>
+      <span>Sa ga ma dha ni</span>
+    </button>
+  </div>
+
+  <div class="overlay" id="title">
+    <div class="card">
+      <img class="brand-logo" src="wilson-stuart-logo.png" alt="Wilson Stuart School" />
+      <svg class="dj-badge" viewBox="0 0 240 210" aria-hidden="true">
+        <ellipse cx="120" cy="188" rx="78" ry="18" fill="#efe6d4" />
+        <path d="M58 168 Q120 138 182 168 L172 196 L68 196 Z" fill="#f7f3ea" stroke="#12244f" stroke-width="3" />
+        <path d="M70 176 H170" stroke="#ee2a35" stroke-width="8" />
+        <circle cx="120" cy="132" r="34" fill="#c4844a" stroke="#12244f" stroke-width="3" />
+        <circle cx="108" cy="128" r="3.5" fill="#12244f" />
+        <circle cx="132" cy="128" r="3.5" fill="#12244f" />
+        <path d="M108 144 Q120 152 132 144" fill="none" stroke="#12244f" stroke-width="3" stroke-linecap="round" />
+        <path d="M156 118 Q188 132 176 176 Q156 146 146 124 Z" fill="#e6c24a" stroke="#12244f" stroke-width="3" />
+        <ellipse cx="120" cy="104" rx="52" ry="30" fill="#f4d35e" stroke="#12244f" stroke-width="3" />
+        <path d="M74 104 H166" stroke="#12244f" stroke-width="2" opacity="0.45" />
+        <path d="M78 94 H162" stroke="#12244f" stroke-width="2" opacity="0.35" />
+        <path d="M82 84 H158" stroke="#ee2a35" stroke-width="6" stroke-linecap="round" />
+        <rect x="78" y="108" width="84" height="14" rx="7" fill="#ee2a35" stroke="#12244f" stroke-width="3" />
+        <circle cx="120" cy="115" r="5" fill="#f4d35e" stroke="#12244f" stroke-width="2" />
+        <path d="M96 168 Q78 184 86 198" fill="none" stroke="#c4844a" stroke-width="8" stroke-linecap="round" />
+        <path d="M146 168 Q168 182 158 198" fill="none" stroke="#c4844a" stroke-width="8" stroke-linecap="round" />
+      </svg>
+      <h1>BHANGRA DJ</h1>
+      <div class="academy">Wilson Stuart Music</div>
+      <p>Tap a raga and the DJ keeps the dhol going under that set of notes. The turban changes colour with the raga. Small letters are the softer notes.</p>
+      <button type="button" class="big-btn" id="btnOpen">OPEN THE BOOTH</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("stage");
+    const ctx = canvas.getContext("2d");
+    const hud = document.getElementById("hud");
+    const title = document.getElementById("title");
+    const pads = document.getElementById("pads");
+    const whoEl = document.getElementById("who");
+    const swaraEl = document.getElementById("swaraEl");
+    const swaraLabel = document.getElementById("swaraLabel");
+
+    const SA = 261.63;
+    const BPM = 148;
+    const RAGAS = {
+      bhupali: {
+        id: "bhupali",
+        name: "Bhupali",
+        ink: "#12244f",
+        turban: "#f4d35e",
+        band: "#ee2a35",
+        light: "244, 211, 94",
+        hasPa: true,
+        phrase: [0, 2, 4, 7, 9, 7, 4, 0],
+        names: ["Sa", "Re", "Ga", "Pa", "Dha", "Pa", "Ga", "Sa"]
+      },
+      yaman: {
+        id: "yaman",
+        name: "Yaman",
+        ink: "#ffffff",
+        turban: "#1a4799",
+        band: "#f4d35e",
+        light: "157, 183, 255",
+        hasPa: true,
+        phrase: [-1, 2, 4, 6, 7, 9, 11, 12],
+        names: ["Ni", "Re", "Ga", "Ma♯", "Pa", "Dha", "Ni", "Sa"]
+      },
+      bhairav: {
+        id: "bhairav",
+        name: "Bhairav",
+        ink: "#ffffff",
+        turban: "#ee2a35",
+        band: "#f4d35e",
+        light: "238, 42, 53",
+        hasPa: true,
+        phrase: [0, 1, 4, 5, 7, 8, 11, 12],
+        names: ["Sa", "re", "Ga", "ma", "Pa", "dha", "Ni", "Sa"]
+      },
+      malkauns: {
+        id: "malkauns",
+        name: "Malkauns",
+        ink: "#ffffff",
+        turban: "#6c3aa8",
+        band: "#f4d35e",
+        light: "168, 120, 220",
+        hasPa: false,
+        phrase: [0, 3, 5, 8, 10, 8, 5, 0],
+        names: ["Sa", "ga", "ma", "dha", "ni", "dha", "ma", "Sa"]
+      }
+    };
+
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let W = 0;
+    let H = 0;
+    let dpr = 1;
+    let t = 0;
+    let raga = null;
+    let playing = false;
+    let pump = 0;
+    let vinyl = 0;
+    let noteIndex = 0;
+    let stepIndex = 0;
+    let nextStepTime = 0;
+    let shownSwara = "—";
+    const cues = [];
+    const lights = Array.from({ length: 18 }, (_, i) => ({
+      x: (i + 0.5) / 18,
+      phase: i * 0.7
+    }));
+
+    const audio = {
+      ctx: null,
+      master: null,
+      noise: null,
+      drones: [],
+      unlock() {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!this.ctx) {
+          this.ctx = new AC();
+          this.master = this.ctx.createGain();
+          this.master.gain.value = 0.8;
+          this.master.connect(this.ctx.destination);
+          const rate = this.ctx.sampleRate;
+          this.noise = this.ctx.createBuffer(1, Math.floor(rate * 0.25), rate);
+          const data = this.noise.getChannelData(0);
+          for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+        }
+        if (this.ctx.state === "suspended") this.ctx.resume();
+      },
+      tone(freq, time, dur, type, vol, slide) {
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(Math.max(40, freq), time);
+        if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(40, slide), time + dur);
+        gain.gain.setValueAtTime(vol, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+        osc.connect(gain);
+        gain.connect(this.master);
+        osc.start(time);
+        osc.stop(time + dur + 0.02);
+      },
+      dha(time, accent) {
+        this.tone(accent ? 128 : 96, time, 0.2, "sine", accent ? 0.42 : 0.28, 46);
+        this.hit(time, accent ? 900 : 1400, accent ? 0.12 : 0.06, 0.05);
+      },
+      ta(time) {
+        this.hit(time, 1800, 0.16, 0.045);
+      },
+      hit(time, freq, vol, dur) {
+        if (!this.noise) return;
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noise;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.frequency.value = freq;
+        filter.Q.value = 0.8;
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(vol, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.master);
+        src.start(time);
+        src.stop(time + dur + 0.02);
+      },
+      pluck(freq, time, vol) {
+        if (!this.ctx) return;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(2200, time);
+        filter.frequency.exponentialRampToValueAtTime(480, time + 0.28);
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(vol, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.34);
+        filter.connect(gain);
+        gain.connect(this.master);
+        [1, 2].forEach((mult, i) => {
+          const osc = this.ctx.createOscillator();
+          osc.type = i === 0 ? "triangle" : "sine";
+          osc.frequency.setValueAtTime(freq * mult, time);
+          const mix = this.ctx.createGain();
+          mix.gain.value = i === 0 ? 0.85 : 0.22;
+          osc.connect(mix);
+          mix.connect(filter);
+          osc.start(time);
+          osc.stop(time + 0.36);
+        });
+      },
+      setDrone(withPa) {
+        this.clearDrone();
+        if (!this.ctx || !playing) return;
+        const now = this.ctx.currentTime;
+        [0, withPa ? 7 : null].forEach((semi) => {
+          if (semi == null) return;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.value = SA * Math.pow(2, semi / 12) / 2;
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(semi === 0 ? 0.035 : 0.02, now + 0.4);
+          osc.connect(gain);
+          gain.connect(this.master);
+          osc.start(now);
+          this.drones.push({ osc, gain });
+        });
+      },
+      clearDrone() {
+        if (!this.ctx) {
+          this.drones = [];
+          return;
+        }
+        const now = this.ctx.currentTime;
+        this.drones.forEach(({ osc, gain }) => {
+          try {
+            gain.gain.cancelScheduledValues(now);
+            gain.gain.setValueAtTime(Math.max(0.0001, gain.gain.value), now);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.15);
+            osc.stop(now + 0.18);
+          } catch (err) { /* already stopped */ }
+        });
+        this.drones = [];
+      }
+    };
+
+    function clamp(n, a, b) { return Math.max(a, Math.min(b, n)); }
+
+    function roundRect(x, y, w, h, rr) {
+      const r = Math.min(rr, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth;
+      H = window.innerHeight;
+      canvas.width = Math.floor(W * dpr);
+      canvas.height = Math.floor(H * dpr);
+      canvas.style.width = W + "px";
+      canvas.style.height = H + "px";
+    }
+
+    function stageBottom() {
+      return H - (pads.getBoundingClientRect().height || 120) - 6;
+    }
+
+    function freq(semi) {
+      return SA * Math.pow(2, semi / 12);
+    }
+
+    function schedule() {
+      if (!playing || !audio.ctx || !raga) return;
+      const now = audio.ctx.currentTime;
+      const eighth = 60 / BPM / 2;
+      if (nextStepTime < now - 0.25) nextStepTime = now + 0.06;
+      while (nextStepTime < now + 0.16) {
+        const step = stepIndex % 8;
+        const bass = step === 0 || step === 4 || step === 5;
+        const snap = step === 2 || step === 5 || step === 7;
+        if (bass) {
+          audio.dha(nextStepTime, step === 0);
+          cues.push({ at: nextStepTime, kind: "kick" });
+        }
+        if (snap) audio.ta(nextStepTime);
+        if (step % 2 === 0) {
+          const i = noteIndex % raga.phrase.length;
+          audio.pluck(freq(raga.phrase[i]), nextStepTime, i === 0 ? 0.13 : 0.09);
+          cues.push({ at: nextStepTime, kind: "note", name: raga.names[i] });
+          noteIndex++;
+        }
+        stepIndex++;
+        nextStepTime += eighth;
+      }
+    }
+
+    function startGroove() {
+      playing = true;
+      const now = audio.ctx.currentTime;
+      nextStepTime = now + 0.08;
+      stepIndex = 0;
+      noteIndex = 0;
+      audio.setDrone(raga.hasPa);
+    }
+
+    function stopGroove() {
+      playing = false;
+      audio.clearDrone();
+      cues.length = 0;
+      shownSwara = "—";
+      swaraEl.textContent = "—";
+      swaraLabel.textContent = raga ? raga.name : "Swara";
+    }
+
+    function selectRaga(id) {
+      const next = RAGAS[id];
+      if (!next) return;
+      audio.unlock();
+      const keepTime = playing;
+      raga = next;
+      noteIndex = 0;
+      whoEl.textContent = next.name.toUpperCase();
+      whoEl.style.background = next.turban;
+      whoEl.style.color = next.ink;
+      swaraLabel.textContent = next.name;
+      document.querySelectorAll(".raga").forEach((btn) => {
+        btn.classList.toggle("on", btn.dataset.id === id);
+        btn.setAttribute("aria-pressed", btn.dataset.id === id ? "true" : "false");
+      });
+      if (!keepTime) startGroove();
+      else audio.setDrone(next.hasPa);
+    }
+
+    function openBooth() {
+      audio.unlock();
+      title.classList.add("hidden");
+      hud.hidden = false;
+    }
+
+    function drawTurban(x, y, s, colour, band) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(s, s);
+      ctx.fillStyle = colour;
+      ctx.strokeStyle = "#12244f";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(0, -20, 56, 34, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(0, -20, 56, 34, 0, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.strokeStyle = "rgba(18,36,79,0.4)";
+      ctx.lineWidth = 3;
+      for (let i = 0; i < 4; i++) {
+        ctx.beginPath();
+        ctx.moveTo(-58, -34 + i * 8);
+        ctx.quadraticCurveTo(0, -28 + i * 8, 58, -34 + i * 8);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = band;
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(-50, -30);
+      ctx.quadraticCurveTo(0, -22, 50, -30);
+      ctx.stroke();
+      ctx.restore();
+      roundRect(-42, -8, 84, 15, 8);
+      ctx.fillStyle = band;
+      ctx.fill();
+      ctx.strokeStyle = "#12244f";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, -1, 6, 0, Math.PI * 2);
+      ctx.fillStyle = band === "#f4d35e" ? "#ee2a35" : "#f4d35e";
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(36, 0);
+      ctx.quadraticCurveTo(70, 24, 54, 64 + Math.sin(t * 2) * 3);
+      ctx.quadraticCurveTo(42, 28, 26, 10);
+      ctx.closePath();
+      ctx.fillStyle = colour;
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawDJ(x, y, s) {
+      const colour = raga ? raga.turban : "#f4d35e";
+      const band = raga ? raga.band : "#ee2a35";
+      const bob = (reduceMotion ? 0 : Math.sin(t * (playing ? 8 : 2)) * (playing ? 7 : 3)) + pump * 8;
+      const arm = playing ? -0.9 + pump * 0.8 : -0.35 + Math.sin(t * 1.4) * 0.08;
+      ctx.save();
+      ctx.translate(x, y + bob);
+
+      ctx.strokeStyle = "#c4844a";
+      ctx.lineWidth = 16 * s;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(-34 * s, 28 * s);
+      ctx.lineTo(-58 * s, (28 + Math.sin(arm) * 36) * s);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(36 * s, 30 * s);
+      ctx.lineTo(70 * s, 58 * s);
+      ctx.stroke();
+
+      roundRect(-52 * s, 18 * s, 104 * s, 78 * s, 28 * s);
+      ctx.fillStyle = "#f7f3ea";
+      ctx.fill();
+      ctx.lineWidth = 3 * s;
+      ctx.strokeStyle = "#12244f";
+      ctx.stroke();
+      ctx.fillStyle = band;
+      ctx.fillRect(-52 * s, 42 * s, 104 * s, 12 * s);
+
+      ctx.beginPath();
+      ctx.arc(0, -4 * s, 36 * s, 0, Math.PI * 2);
+      ctx.fillStyle = "#c4844a";
+      ctx.fill();
+      ctx.strokeStyle = "#12244f";
+      ctx.lineWidth = 3 * s;
+      ctx.stroke();
+
+      ctx.fillStyle = "#12244f";
+      ctx.beginPath();
+      ctx.arc(-12 * s, -6 * s, 3.4 * s, 0, Math.PI * 2);
+      ctx.arc(12 * s, -6 * s, 3.4 * s, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#12244f";
+      ctx.lineWidth = 3 * s;
+      ctx.beginPath();
+      ctx.arc(0, 8 * s, 12 * s, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#d7deee";
+      ctx.lineWidth = 6 * s;
+      ctx.beginPath();
+      ctx.arc(0, 10 * s, 40 * s, 0.25 * Math.PI, 0.75 * Math.PI);
+      ctx.stroke();
+      ctx.fillStyle = "#1a4799";
+      ctx.beginPath();
+      ctx.arc(-28 * s, 24 * s, 10 * s, 0, Math.PI * 2);
+      ctx.arc(28 * s, 24 * s, 10 * s, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#12244f";
+      ctx.lineWidth = 2 * s;
+      ctx.stroke();
+
+      drawTurban(0, -16 * s, s, colour, band);
+      ctx.restore();
+    }
+
+    function drawDhol(x, y, s) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.strokeStyle = "#c4844a";
+      ctx.lineWidth = 6 * s;
+      ctx.beginPath();
+      ctx.moveTo(-10 * s, -28 * s);
+      ctx.lineTo(-36 * s, -52 * s);
+      ctx.stroke();
+      ctx.fillStyle = "#e7c98a";
+      ctx.strokeStyle = "#12244f";
+      ctx.lineWidth = 3 * s;
+      roundRect(-46 * s, -24 * s, 92 * s, 48 * s, 10 * s);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#6b3a22";
+      ctx.beginPath();
+      ctx.ellipse(-46 * s, 0, 14 * s, 24 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#fff6e4";
+      ctx.beginPath();
+      ctx.ellipse(46 * s, 0, 14 * s, 24 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = "#ee2a35";
+      ctx.lineWidth = 2 * s;
+      for (let i = -1; i <= 1; i++) {
+        ctx.beginPath();
+        ctx.moveTo(-30 * s, i * 10 * s);
+        ctx.lineTo(30 * s, i * 10 * s + 8 * s);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawDeck(x, y, s, spin) {
+      ctx.save();
+      ctx.translate(x, y);
+      roundRect(-46 * s, -28 * s, 92 * s, 56 * s, 10 * s);
+      ctx.fillStyle = "#12244f";
+      ctx.fill();
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 3 * s;
+      ctx.stroke();
+      ctx.rotate(spin);
+      ctx.beginPath();
+      ctx.arc(0, 0, 18 * s, 0, Math.PI * 2);
+      ctx.fillStyle = "#1a1a1a";
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(0, 0, 6 * s, 0, Math.PI * 2);
+      ctx.fillStyle = raga ? raga.turban : "#ee2a35";
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function draw() {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, "#14275f");
+      sky.addColorStop(0.55, "#1a4799");
+      sky.addColorStop(1, "#3a1d62");
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
+
+      const wash = raga ? raga.light : "244, 211, 94";
+      const glow = ctx.createRadialGradient(W * 0.5, H * 0.32, 20, W * 0.5, H * 0.4, W * 0.55);
+      glow.addColorStop(0, `rgba(${wash}, ${0.18 + pump * 0.25})`);
+      glow.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, W, H);
+
+      lights.forEach((lamp) => {
+        const twinkle = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 3 + lamp.phase));
+        ctx.fillStyle = `rgba(244, 211, 94, ${twinkle})`;
+        ctx.beginPath();
+        ctx.arc(lamp.x * W, 18 + (lamp.phase % 1) * 10, 4, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      const floor = stageBottom();
+      const s = clamp(Math.min(W, H) / 540, 0.9, 1.7);
+      const boothY = floor - 28;
+      ctx.fillStyle = "#0e1840";
+      roundRect(W * 0.18, boothY - 70 * s, W * 0.64, 78 * s, 16);
+      ctx.fill();
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.fillStyle = raga ? raga.turban : "#ee2a35";
+      ctx.fillRect(W * 0.18, boothY - 16, W * 0.64, 8);
+
+      drawDeck(W * 0.38, boothY - 36 * s, s, vinyl);
+      drawDeck(W * 0.62, boothY - 36 * s, s, -vinyl * 0.8);
+      drawDhol(W * 0.3, boothY - 78 * s, s * 0.85);
+      drawDJ(W * 0.5, boothY - 168 * s, s);
+
+      ctx.fillStyle = "#12244f";
+      ctx.fillRect(0, floor, W, H - floor);
+      ctx.fillStyle = "#ee2a35";
+      ctx.fillRect(0, floor, W, 6);
+      ctx.fillStyle = "#f4d35e";
+      ctx.fillRect(0, floor + 6, W, 4);
+    }
+
+    function frame(now) {
+      t = now / 1000;
+      schedule();
+      if (audio.ctx) {
+        const clock = audio.ctx.currentTime;
+        while (cues.length && cues[0].at <= clock) {
+          const cue = cues.shift();
+          if (cue.kind === "kick") pump = 1;
+          if (cue.kind === "note") {
+            shownSwara = cue.name;
+            swaraEl.textContent = cue.name;
+          }
+        }
+      }
+      pump = Math.max(0, pump - 0.04);
+      if (playing) vinyl += reduceMotion ? 0.02 : 0.08;
+      draw();
+      requestAnimationFrame(frame);
+    }
+
+    document.getElementById("btnOpen").addEventListener("click", openBooth);
+    document.getElementById("btnStop").addEventListener("click", stopGroove);
+    pads.addEventListener("click", (e) => {
+      const btn = e.target.closest(".raga");
+      if (!btn) return;
+      if (!hud.hidden) selectRaga(btn.dataset.id);
+      else {
+        openBooth();
+        selectRaga(btn.dataset.id);
+      }
+    });
+    window.addEventListener("keydown", (e) => {
+      const map = { Digit1: "bhupali", Digit2: "yaman", Digit3: "bhairav", Digit4: "malkauns" };
+      if (map[e.code]) {
+        e.preventDefault();
+        if (title.classList.contains("hidden") === false && e.code !== "Digit1") openBooth();
+        if (!title.classList.contains("hidden")) openBooth();
+        selectRaga(map[e.code]);
+      }
+      if (e.code === "Escape") stopGroove();
+    });
+    window.addEventListener("resize", resize);
+    resize();
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
